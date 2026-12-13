@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import ctypes
 import os
+import sys
 import time
 from ctypes import wintypes
 from pathlib import Path
@@ -28,8 +29,14 @@ class ProcessWaiter:
             raise AppError('无法确认旧程序是否退出，请先手动退出LanDrop。', 409, 'process-unavailable')
         self.handles.append(handle)
         image = self.image(handle)
+        # A source checkout can launch the headless server from another process
+        # using the same Python interpreter. That parent stays alive to await
+        # shutdown. Only a packaged executable can own a one-file bootloader.
+        if not image or (not getattr(sys, 'frozen', False) and
+                         os.path.normcase(os.path.realpath(sys.executable)) == os.path.normcase(os.path.realpath(image))):
+            return
         parent = self.parent(pid)
-        if parent and image:
+        if parent:
             parent_handle = self.api.OpenProcess(0x101000, False, parent)
             if parent_handle:
                 if self.image(parent_handle) == image:
