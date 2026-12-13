@@ -12,7 +12,7 @@ $qaId = [Guid]::NewGuid().ToString('N')
 $qaRoot = Join-Path $qaProject ($qaParent+'\inno-qa-'+$qaId)
 $qaSetup = Join-Path $qaRoot ($qaProduct.Name+'-setup-qa.exe')
 & (Join-Path $PSScriptRoot 'build.ps1') -PayloadDirectory $PayloadDirectory -Version $Version -OutputFile $qaSetup -CompilerPath $CompilerPath -QaRoot $qaRoot | Write-Host
-$qaRecord = Get-Content -LiteralPath ($qaSetup+'.build.json') -Raw | ConvertFrom-Json
+$qaRecord = Get-Content -LiteralPath (Join-Path $qaRoot 'records\installer.build.json') -Raw | ConvertFrom-Json
 if($qaRecord.qaRoot -ne $qaRoot){throw 'Never run installer integration against a production build.'}
 $qaKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\'+$qaRecord.setupId+'_is1'
 $qaLegacyKey = 'Software\Cinna\InstallerQA\'+$qaId+'\Legacy'
@@ -64,6 +64,20 @@ Assert-Qa (Test-Path -LiteralPath $qaStart) 'Start menu shortcut was not created
 Assert-QaPreserved
 $qaChecks.Add('fresh current-user install, Chinese/space path, selected shortcut options, registry')
 Write-Output ('PASS '+$qaProduct.Name+': fresh install')
+
+# Exercise the production silent-upgrade adapter against isolated registration.
+# A repaired Start menu entry must survive the next unattended upgrade.
+. (Join-Path $qaProject 'scripts\cinna-windows.ps1')
+$qaShortcutRecord=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($qaKey)
+try{
+  $qaSnapshot=@{scope='current-user';directory=$qaApplication;shortcuts=@{desktop=$qaShortcutRecord.GetValue('CinnaDesktopShortcut',$null);startMenu=$qaShortcutRecord.GetValue('CinnaStartMenuShortcut',$null)}}
+}finally{$qaShortcutRecord.Dispose()}
+Invoke-CinnaInstaller $qaSetup $qaSnapshot (Join-Path $qaRoot 'automatic-shortcut-preservation.log')
+Assert-Qa (-not (Test-Path -LiteralPath $qaDesktop)) 'Automatic upgrade enabled an unchecked desktop shortcut.'
+Assert-Qa (Test-Path -LiteralPath $qaStart) 'Automatic upgrade lost the existing Start menu shortcut.'
+Assert-QaPreserved
+$qaChecks.Add('automatic silent upgrade preserves both saved shortcut choices')
+Write-Output ('PASS '+$qaProduct.Name+': automatic shortcut preservation')
 
 $qaLock = [Threading.Mutex]::new($false,('Local\Cinna.InstallerQA.'+$qaId+'.Installing'))
 try{Invoke-QaInstaller $qaSetup ($qaArgs+@('/TASKS=desktopicon',('/LOG="'+(Join-Path $qaRoot 'busy.log')+'"'))) $false | Out-Null}finally{$qaLock.Dispose()}

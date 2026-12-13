@@ -20,7 +20,7 @@ qa = args.qa_root.resolve(strict=True)
 if qa.parent != root / '.local' or not qa.name.startswith('inno-qa-'):
     raise SystemExit('Use an isolated installer QA root inside .local/.')
 setup = qa / 'LanDrop-setup-qa.exe'
-manifest = json.loads(Path(str(setup) + '.build.json').read_text('utf-8-sig'))
+manifest = json.loads((qa / 'records/installer.build.json').read_text('utf-8-sig'))
 if Path(manifest['qaRoot']).resolve() != qa:
     raise SystemExit('Never run this check with a production installer.')
 application = qa / 'running-app'
@@ -37,7 +37,7 @@ def execute(file: Path, options: list[str], success: bool = True) -> None:
     assert (result.returncode == 0) == success, (file.name, result.returncode, success)
 
 def launch() -> subprocess.Popen:
-    launched = subprocess.Popen([str(exe), '--headless', '--no-browser', '--port', '0', '--state-dir', str(state)], creationflags=subprocess.CREATE_NO_WINDOW)
+    launched = subprocess.Popen([str(exe), '--headless', '--test-data', '--qa-loopback', '--port', '0', '--state-dir', str(state)], creationflags=subprocess.CREATE_NO_WINDOW)
     deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
         assert launched.poll() is None, 'Packaged QA app exited during startup'
@@ -70,5 +70,5 @@ try:
     print('PASS packaged LanDrop: running install/uninstall refusal, explicit normal exit, worker wait and data preservation' + ('; foreground/backend consent and refusal' if args.foreground else ''))
 finally:
     if process is not None and process.poll() is None:
-        execute(root / 'dist/LanDrop.exe', ['--headless', '--prepare-upgrade', '--state-dir', str(state)])
+        execute(exe, ['--headless', '--prepare-upgrade', '--state-dir', str(state)])
         process.wait(timeout=20)

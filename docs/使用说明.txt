@@ -2,8 +2,9 @@ LanDrop
 
 安装与打开
 从 GitHub Releases 下载当前 Windows 安装程序，运行后选择安装位置。重复打开安装包会回到已有的安装或卸载向导。安装完成后，通过桌面或开始菜单中的“LanDrop”打开应用窗口，查看共享文件和二维码。
-支持 Windows 10/11 x64。无需安装 Python、Node.js 或手机应用。安装包尚未进行代码签名。
-缺少 Microsoft Edge WebView2 时，安装程序会安装该运行时，需要连接互联网。已有运行时时不会重复安装。
+最低系统声明为 Windows 10 1903（18362）x64，支持 Windows 11 x64。无需安装 Python、Node.js 或手机应用。安装包尚未进行代码签名。
+当前验证使用 Windows 11，Windows 10 1903 尚待实机验证。
+桌面使用 Electron，安装包包含独立的 Python 传输服务及所需运行库。
 
 电脑发到安卓手机
 1. 手机和电脑连接同一个 Wi-Fi；电脑也可以通过网线连接同一台路由器。

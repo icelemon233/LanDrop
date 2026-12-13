@@ -8,7 +8,7 @@
 
 [下载 Windows 版](https://github.com/icelemon233/LanDrop/releases/latest) · [从源码构建](./docs/development.md)
 
-支持 Windows 10/11 x64，界面为简体中文。
+最低系统声明为 Windows 10 1903（18362）x64，支持 Windows 11 x64，界面为简体中文。本次验证使用 Windows 11，Windows 10 1903 尚待实机验证。
 
 <p>
   <picture>
@@ -32,7 +32,7 @@
 
 ## 开始使用
 
-1. 运行 Windows 安装程序并打开 **LanDrop**，无需安装 Python 或手机应用。缺少 WebView2 时，安装程序会安装运行库，这一步需要联网。
+1. 运行 Windows 安装程序并打开 **LanDrop**，运行库随包提供，手机扫码后使用浏览器。
 2. 电脑和手机连接同一局域网，然后在电脑上添加文件。
 3. 用手机扫码，在系统浏览器中打开页面。选择文件下载，或点击“发送文件到电脑”上传。
 

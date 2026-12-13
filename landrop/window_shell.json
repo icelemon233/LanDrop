@@ -20,7 +20,7 @@
     "expandedWidth": 224,
     "collapsedWidth": 56,
     "rowHeight": 40,
-    "rowGap": 0,
+    "rowGap": 4,
     "iconSize": 18,
     "iconStroke": 1.65,
     "iconColumnWidth": 40,
@@ -32,7 +32,12 @@
     "mode": "pinned-expanded-or-unpinned-hover-overlay",
     "hoverHideDelayMs": 150,
     "persist": "pin preference only",
-    "holdOverlayFor": ["pointer within sidebar", "keyboard focus-visible within sidebar", "open sidebar menu", "active sidebar drag"],
+    "holdOverlayFor": [
+      "pointer within sidebar",
+      "keyboard focus-visible within sidebar",
+      "open sidebar menu",
+      "active sidebar drag"
+    ],
     "footer": {
       "inset": 8,
       "height": 40,
@@ -56,7 +61,18 @@
     "pageTitleFontWeight": 600,
     "sectionTitleSize": 16,
     "sectionTitleFontWeight": 500,
-    "sectionGap": 24,
+    "sectionGap": 16,
+    "headerBodyGap": 16,
+    "panelPadding": 24,
+    "cardGap": 16,
+    "primarySecondaryTextGap": 4,
+    "thumbnailTextGap": 16,
+    "imageCaptionGap": 8,
+    "listRowVerticalPadding": 12,
+    "formFieldGroupGap": 16,
+    "paragraphGap": 12,
+    "dialogContentActionsGap": 24,
+    "tableCellHorizontalPadding": 12,
     "bodyFontSize": 14,
     "auxiliaryFontSize": 12
   },
@@ -66,15 +82,57 @@
     "panelRadius": 12,
     "settingsFieldWidth": 320,
     "labelBottomGap": 8,
+    "actionGroupGap": 12,
+    "buttonIconTextGap": 4,
+    "buttonHorizontalPadding": 12,
+    "inputActionGap": 12,
+    "fieldFeedbackGap": 8,
+    "fieldHorizontalPadding": 12,
+    "choiceControlLabelGap": 12,
     "menuItemHeight": 36,
     "menuInset": 4,
     "menuRadius": 12,
+    "dropdownTriggerGap": 4,
     "themeSelector": "dropdown",
-    "themeOptions": ["跟随系统", "浅色", "深色"]
+    "themeOptions": [
+      "跟随系统",
+      "浅色",
+      "深色"
+    ]
   },
   "nativeWindow": {
     "normalCorners": "system-rounded",
     "maximizedCorners": "square",
-    "resizeTargets": ["top", "right", "bottom", "left", "top-left", "top-right", "bottom-right", "bottom-left"]
+    "resizeTargets": [
+      "top",
+      "right",
+      "bottom",
+      "left",
+      "top-left",
+      "top-right",
+      "bottom-right",
+      "bottom-left"
+    ]
+  },
+  "trayMenu": {
+    "width": "content",
+    "minimumWidth": 0,
+    "rowHeight": 36,
+    "rowGap": 4,
+    "panelInset": 8,
+    "itemHorizontalPadding": 12,
+    "iconSize": 18,
+    "iconStroke": 1.65,
+    "iconTextGap": 8,
+    "fontSize": 14,
+    "radius": 12,
+    "itemRadius": 8,
+    "separatorThickness": 1,
+    "separatorInset": 12,
+    "separatorSpacing": 4,
+    "hoverDurationMs": 0,
+    "theme": "application",
+    "leftClick": "restore-existing-window",
+    "doubleClick": "restore-existing-window"
   }
 }

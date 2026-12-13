@@ -6,6 +6,8 @@ import os
 import sys
 import threading
 import time
+import shutil
+import subprocess
 from pathlib import Path
 
 from landrop import __version__
@@ -43,32 +45,26 @@ def run(args, data_dir: Path, runtime_file: Path):
             state.add_folder(str(path))
         else:
             state.add_files([str(path)])
-    desktop = None
-    if not args.headless:
-        from landrop.desktop import DesktopBridge
-        desktop = DesktopBridge(state)
     runtime = RuntimeStore(runtime_file)
     server = None
     scanner = None
     serving = None
+    maintenance = None
     try:
         if getattr(args, 'qa_loopback', False):
             state.ips, state.selected_ip = ['127.0.0.1'], '127.0.0.1'
-        server = bind_server(args.port, state, desktop, loopback_only=getattr(args, 'qa_loopback', False))
+        server = bind_server(args.port, state, loopback_only=getattr(args, 'qa_loopback', False))
         scanner = threading.Thread(target=state.scan_loop, daemon=True)
         scanner.start()
         serving = threading.Thread(target=server.serve_forever, daemon=True)
         serving.start()
-        if desktop:
-            desktop.prepare()
         runtime.write(state.port, state.admin_token)
+        from landrop.maintenance import Maintenance
+        maintenance = Maintenance(state)
         if sys.stdout:
             print(f'LanDrop {__version__} 已启动，端口 {state.port}。', flush=True)
-        if desktop:
-            desktop.run()
-        else:
-            while serving.is_alive() and not state.stopping.wait(.5):
-                pass
+        while serving.is_alive() and not state.stopping.wait(.5):
+            pass
     except KeyboardInterrupt:
         pass
     finally:
@@ -82,8 +78,8 @@ def run(args, data_dir: Path, runtime_file: Path):
                 server.server_close()
         if scanner:
             scanner.join(timeout=6)
-        if desktop:
-            desktop.close()
+        if maintenance:
+            maintenance.close()
         runtime.remove_owned()
         if not cleaned:
             logging.warning('Some cancelled transfer workers did not finish before shutdown. Owned partial files will be cleaned on next startup.')
@@ -96,6 +92,7 @@ def main():
     parser.add_argument('--state-dir', type=Path)
     parser.add_argument('--no-browser', action='store_true', help='兼容旧参数；桌面版始终使用独立窗口')
     parser.add_argument('--headless', action='store_true')
+    parser.add_argument('--restore-window', choices=['normal', 'tray', 'minimized', 'maximized'], default='normal')
     parser.add_argument('--share', type=Path, action='append', default=[])
     parser.add_argument('--approve-upgrade', action='store_true', help='允许旧版本正常退出后启动新版')
     maintenance = parser.add_mutually_exclusive_group()
@@ -104,6 +101,15 @@ def main():
     parser.add_argument('--test-data', action='store_true', help='标记合成文件验证；需要独立的 --state-dir')
     parser.add_argument('--qa-loopback', action='store_true', help='隔离界面 QA 仅监听回环地址；需要 --test-data')
     args = parser.parse_args()
+    if not args.headless and not args.check_running and not args.prepare_upgrade:
+        root = Path(__file__).resolve().parent
+        node = shutil.which('node')
+        entry = root / 'node_modules/electron/cli.js'
+        if not node or not entry.is_file():
+            raise AppError('请先按开发说明安装 Node.js 和项目依赖，再运行 pnpm dev。', 503, 'electron-unavailable')
+        environment = dict(os.environ)
+        environment.pop('ELECTRON_RUN_AS_NODE', None)
+        return subprocess.call([node, str(entry), str(root), *sys.argv[1:]], cwd=root, env=environment)
     if args.test_data and args.state_dir is None:
         parser.error('测试模式需要独立的 --state-dir，避免使用日常数据。')
     if args.qa_loopback and not args.test_data:
@@ -140,14 +146,8 @@ def main():
                 if reopen(runtime_file, args):
                     return
             except launcher.UpgradeRequired as upgrade:
-                approved = args.approve_upgrade
-                if not approved and not args.headless:
-                    from landrop.desktop import confirm_upgrade
-                    approved = confirm_upgrade(upgrade.running_version, __version__)
-                if not approved:
-                    if args.headless:
-                        raise upgrade
-                    return
+                if not args.approve_upgrade:
+                    raise upgrade
                 launcher.stop_previous(runtime_file)
             except launcher.InstanceStopping:
                 stopping = True
@@ -166,10 +166,6 @@ if __name__ == '__main__':
         raise SystemExit(main())
     except Exception as error:
         logging.exception('Application failed')
-        if getattr(sys, 'frozen', False) and '--headless' not in sys.argv:
-            from landrop.desktop import show_error
-            show_error('无法启动LanDrop。\n' + str(error))
-        else:
-            if sys.stderr:
-                print(str(error), file=sys.stderr)
+        if sys.stderr:
+            print(str(error), file=sys.stderr)
         raise SystemExit(1)

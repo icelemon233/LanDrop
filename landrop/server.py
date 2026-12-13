@@ -51,9 +51,10 @@ class Server(ThreadingHTTPServer):
     allow_reuse_address = os.name != 'nt'
     request_queue_size = 32
 
-    def __init__(self, address, state: State, desktop=None):
+    def __init__(self, address, state: State, desktop=None, *, desktop_secret: str | None = None):
         self.state = state
         self.desktop = desktop
+        self.desktop_secret = desktop_secret
         self.local_slots = threading.BoundedSemaphore(16)
         self.lan_slots = threading.BoundedSemaphore(16)
         self.connections: set = set()
@@ -183,7 +184,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def desktop_html(self):
         page = (WEB / 'index.html').read_bytes()
-        attributes = b'<body data-client="desktop" data-desktop-host="window">' if self.server.desktop else b'<body data-client="desktop">'
+        host = 'electron' if self.server.desktop_secret else 'window'
+        attributes = f'<body data-client="desktop" data-desktop-host="{host}">'.encode() if self.server.desktop else b'<body data-client="desktop">'
         if self.server.desktop:
             mode = self.state.config.get('preferences', {}).get('windowTheme')
             if mode in ('auto', 'light', 'dark'):
@@ -202,12 +204,19 @@ class Handler(BaseHTTPRequestHandler):
             raise AppError('连接已失效，请重新扫描电脑上的二维码。', 401)
         if session['role'] == 'admin' and not self.local:
             raise AppError('管理界面只能在这台电脑上打开。', 403)
+        if session['role'] == 'admin':
+            self.verify_desktop()
         if admin and session['role'] != 'admin':
             raise AppError('这项操作只能在电脑上进行。', 403)
         session['_token'] = token.value
         with self.server.connection_condition:
             self.server.connection_sessions[self.connection] = session
         return session
+
+    def verify_desktop(self):
+        secret = self.server.desktop_secret
+        if secret is not None and (not self.local or not secrets.compare_digest(self.headers.get('X-LanDrop-Desktop', ''), secret)):
+            raise AppError('电脑端请求需要当前桌面进程认证。', 403, 'desktop-authentication')
 
     def read_json(self) -> dict:
         if self.headers.get('Content-Type', '').split(';')[0] != 'application/json':
@@ -303,8 +312,9 @@ class Handler(BaseHTTPRequestHandler):
         route = urlsplit(self.path)
         path = route.path
         if path == '/api/health':
-            return self.json({'app': 'landrop', 'version': __version__, 'phase': 'stopping' if self.state.stopping.is_set() else 'running', **({'pid': os.getpid(), 'desktopMode': 'window' if self.server.desktop else 'headless', 'windowReady': bool(self.server.desktop and self.server.desktop.ready.is_set())} if self.local else {})})
+            return self.json({'app': 'landrop', 'version': __version__, 'phase': 'stopping' if self.state.stopping.is_set() else 'running', **({'pid': os.getpid(), 'desktopMode': 'electron' if self.server.desktop_secret else 'window' if self.server.desktop else 'headless', 'windowReady': bool(self.server.desktop and self.server.desktop.ready.is_set())} if self.local else {})})
         if path.startswith('/desktop/'):
+            self.verify_desktop()
             if not self.local:
                 raise AppError('电脑端入口只能在运行程序的这台电脑上打开。', 403)
             if self.command == 'HEAD':
@@ -325,9 +335,13 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/desktop':
             if not self.local:
                 raise AppError('电脑端入口只能在运行程序的这台电脑上打开。', 403)
+            if self.server.desktop_secret is not None:
+                self.session(admin=True)
             return self.output(self.desktop_html(), 'text/html; charset=utf-8')
         if path == '/api/state':
             result = self.state.snapshot(self.session())
+            if getattr(self.state, 'upgrade_pending', False):
+                result['warning'] = '正在准备升级，当前任务完成后会正常退出。'
             if result['role'] == 'admin' and self.server.desktop:
                 result['desktop'] = self.server.desktop.preferences()
             return self.json(result)
@@ -346,6 +360,8 @@ class Handler(BaseHTTPRequestHandler):
             image.save(buffer)
             return self.output(buffer.getvalue(), 'image/svg+xml')
         if path.startswith('/download/'):
+            if getattr(self.state, 'upgrade_pending', False):
+                raise AppError('正在准备升级，请稍后重试。', 409, 'maintenance')
             session = self.session()
             received = parse_qs(route.query).get('received') == ['1']
             if received and session['role'] != 'admin':
@@ -366,6 +382,8 @@ class Handler(BaseHTTPRequestHandler):
         route = urlsplit(self.path)
         path = route.path
         if path == '/api/desktop-launch':
+            if self.server.desktop_secret is not None:
+                raise AppError('请通过 LanDrop 桌面程序打开窗口。', 403, 'desktop-authentication')
             body = self.read_json()
             token = body.get('token')
             if not self.local or not isinstance(token, str) or not secrets.compare_digest(token, self.state.admin_token):
@@ -383,6 +401,8 @@ class Handler(BaseHTTPRequestHandler):
             role, token = body.get('role'), body.get('token')
             if role not in {'admin', 'phone'} or not isinstance(token, str):
                 raise AppError('连接信息不正确。')
+            if role == 'admin' and self.server.desktop_secret is not None:
+                raise AppError('电脑端会话由桌面进程建立。', 403, 'desktop-authentication')
             peer = self.client_address[0]
             with self.server.failure_lock:
                 now = time.time()
@@ -400,6 +420,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/api/upload':
             return self.upload(parse_qs(route.query), self.session())
         if path == '/api/uploads':
+            if getattr(self.state, 'upgrade_pending', False):
+                raise AppError('正在准备升级，请稍后重试。', 409, 'maintenance')
             session = self.session()
             body = self.read_json()
             return self.json(self.state.uploads.create(session, body.get('id'), body.get('name'), body.get('size')), 201)
@@ -416,6 +438,8 @@ class Handler(BaseHTTPRequestHandler):
         self.session(admin=True)
         body = self.read_json()
         action = path.removeprefix('/api/admin/')
+        if getattr(self.state, 'upgrade_pending', False) and action != 'shutdown':
+            raise AppError('正在准备升级，请稍后重试。', 409, 'maintenance')
         desktop = self.server.desktop
         if action in {'pick-files', 'pick-folder', 'open-inbox'}:
             if desktop is None:

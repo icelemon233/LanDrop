@@ -6,8 +6,8 @@
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "outDir": "landrop/web/assets",
-    "rootDir": "frontend",
+    "rootDir": "src",
     "skipLibCheck": true
   },
-  "include": ["frontend/**/*.ts"]
+  "include": ["src/**/*.ts"]
 }

@@ -17,7 +17,7 @@ def rounded(size: int, radius: int):
     image.putalpha(mask)
     return image
 
-assets = root / 'frontend/assets'
+assets = root / 'src/assets'
 docs = root / 'docs/assets'
 assets.mkdir(parents=True, exist_ok=True)
 docs.mkdir(parents=True, exist_ok=True)

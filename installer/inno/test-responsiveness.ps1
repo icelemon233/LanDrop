@@ -7,7 +7,7 @@ $probeParent=switch($probeProduct.Kind){'fan'{'work'} 'landrop'{'.local'} 'netwo
 $probeRoot=Join-Path $probeProject ($probeParent+'\inno-qa-'+[Guid]::NewGuid().ToString('N'))
 $probeSetup=Join-Path $probeRoot ($probeProduct.Name+'-responsiveness-qa.exe')
 & (Join-Path $PSScriptRoot 'build.ps1') -PayloadDirectory $PayloadDirectory -Version $Version -OutputFile $probeSetup -CompilerPath $CompilerPath -QaRoot $probeRoot | Write-Host
-$probeRecord=Get-Content -LiteralPath ($probeSetup+'.build.json') -Raw | ConvertFrom-Json
+$probeRecord=Get-Content -LiteralPath (Join-Path $probeRoot 'records\installer.build.json') -Raw | ConvertFrom-Json
 if($probeRecord.qaRoot -ne $probeRoot){throw 'Responsiveness testing requires a compile-time isolated QA build.'}
 try{
   # An intentionally visible test window measures real message and draw work.

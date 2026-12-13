@@ -1,6 +1,13 @@
 ; Shared Cinna installer. Product settings are supplied by build.ps1.
 ; Keep this file byte-identical in FanController, LanDrop and NetworkToolbox.
 #include BuildConfig
+#ifndef RequiresWebView2
+#if ProductKind == "fan" || ProductKind == "landrop" || ProductKind == "media"
+  #define RequiresWebView2 "1"
+#else
+  #define RequiresWebView2 "0"
+#endif
+#endif
 
 [Setup]
 AppId={#SetupId}
@@ -96,13 +103,10 @@ Source: "{#SceneDirectory}\scene-night.jpg"; Flags: dontcopy noencryption
 Source: "{#ArtworkDirectory}\header.png"; DestName: "installer-icon.png"; Flags: dontcopy noencryption
 Source: "{#SourcePath}\licenses\*"; DestDir: "{app}\licenses\installer-ui"; Flags: ignoreversion
 Source: "{#PayloadDirectory}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-#if ProductKind == "landrop"
-Source: "{#PayloadDirectory}\LanDrop.exe"; DestName: "maintenance.exe"; Flags: dontcopy
+#if MaintenanceHelper != ""
+Source: "{#PayloadDirectory}\{#MaintenanceHelper}"; DestName: "maintenance.exe"; Flags: dontcopy
 #endif
-#if ProductKind == "network"
-Source: "{#PayloadDirectory}\resources\native\NetworkToolbox.Native.exe"; DestName: "maintenance.exe"; Flags: dontcopy
-#endif
-#if ProductKind != "network"
+#if RequiresWebView2 == "1"
 Source: "{#WebViewBootstrapper}"; DestName: "WebView2Setup.exe"; Flags: dontcopy
 #endif
 Source: "{#PayloadManifest}"; DestName: "payload-files.txt"; Flags: dontcopy
@@ -406,11 +410,7 @@ begin
       WmiReady := True;
     end;
     Query := 'SELECT ProcessId FROM Win32_Process WHERE ExecutablePath = ''' + QueryPath + '{#Executable}''';
-#if ProductKind == "fan"
-    Query := Query + ' OR ExecutablePath = ''' + QueryPath + 'FanController.Worker.exe'' OR ExecutablePath = ''' + QueryPath + 'cinna-fanCon.exe''';
-#elif ProductKind == "network"
-    Query := Query + ' OR ExecutablePath = ''' + QueryPath + 'resources\\native\\NetworkToolbox.Native.exe''';
-#endif
+#include "process-paths.iss"
     Processes := WmiService.ExecQuery(Query);
     Result := Processes.Count;
   except
@@ -459,7 +459,7 @@ end;
 function MaintenanceExecutable(Uninstalling: Boolean): String;
 begin
 #if ProductKind == "landrop"
-  if Uninstalling then Result := ExpandConstant('{app}\LanDrop.exe')
+  if Uninstalling then Result := ExpandConstant('{app}\{#MaintenanceHelper}')
   else begin ExtractTemporaryFile('maintenance.exe'); Result := ExpandConstant('{tmp}\maintenance.exe'); end;
 #elif ProductKind == "network"
   if Uninstalling then Result := ExpandConstant('{app}\resources\native\NetworkToolbox.Native.exe')
@@ -592,7 +592,7 @@ begin
   Result := EnsureApplicationExit(False, WizardSilent);
   if Result <> '' then exit;
   if InstallCancelled then begin Result := '安装已取消，程序文件未修改。'; exit; end;
-#if ProductKind != "network"
+#if RequiresWebView2 == "1"
   if not WebViewInstalled then begin
     InstallStage(1, '正在准备 Microsoft WebView2 运行库');
 #ifdef QaRoot
@@ -656,6 +656,22 @@ begin
   Result := Error = '';
   if not Result then SuppressibleMsgBox(Error, mbError, MB_OK, IDOK);
 end;
+
+#if ProductKind == "fan"
+#ifndef QaRoot
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var RunKey, Command, Installed: String;
+begin
+  if CurUninstallStep <> usPostUninstall then exit;
+  RunKey := 'Software\Microsoft\Windows\CurrentVersion\Run';
+  Installed := ExpandConstant('{app}\{#Executable}');
+  if RegQueryStringValue(HKCU, RunKey, 'FanController', Command) and
+     ((CompareText(Command, '"' + Installed + '" --restore-window=tray') = 0) or
+      (CompareText(Command, Installed + ' --restore-window=tray') = 0)) then
+    RegDeleteValue(HKCU, RunKey, 'FanController');
+end;
+#endif
+#endif
 
 procedure DeinitializeSetup;
 begin

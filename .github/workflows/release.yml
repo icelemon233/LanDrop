@@ -9,8 +9,28 @@ concurrency:
   group: verified-windows-release
   cancel-in-progress: false
 jobs:
-  publish:
+  release-status:
     if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    outputs:
+      published: ${{ steps.status.outputs.published }}
+    steps:
+      - name: Check for an existing verified release
+        id: status
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tags="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false) | .tag_name')"
+          if grep -Fxq -- "$GITHUB_REF_NAME" <<< "$tags"; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+  publish:
+    needs: release-status
+    if: needs.release-status.outputs.published == 'false'
     runs-on: windows-latest
     timeout-minutes: 45
     permissions:
@@ -32,37 +52,41 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           if ($LASTEXITCODE -ne 0) { throw 'Frontend dependencies failed' }
+          python -m pip install -r requirements-build.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Build dependencies failed' }
           pnpm check
           if ($LASTEXITCODE -ne 0) { throw 'Frontend typecheck failed' }
           pnpm build
           if ($LASTEXITCODE -ne 0) { throw 'Frontend build failed' }
           pnpm test
           if ($LASTEXITCODE -ne 0) { throw 'Frontend tests failed' }
-          python -m pip install -r requirements-build.txt
-          if ($LASTEXITCODE -ne 0) { throw 'Build dependencies failed' }
           python -m unittest discover -s tests -v
           if ($LASTEXITCODE -ne 0) { throw 'Python tests failed' }
           python scripts/package.py
           if ($LASTEXITCODE -ne 0) { throw 'Packaged executable failed' }
-          python scripts/build_installer.py
+          python scripts/build_installer.py --package-only
           if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
-          ./scripts/ensure-ci-webview.ps1
       - name: Validate isolated installation and recovery
         shell: pwsh
         run: |
           $version = (Get-Content landrop/version.json -Raw | ConvertFrom-Json).version
           if ($env:GITHUB_REF_NAME -ne "v$version") { throw 'Tag and application version differ' }
-          ./installer/inno/test.ps1 -PayloadDirectory build/inno-payload -Version $version
-          ./installer/inno/test-custom.ps1 -PayloadDirectory build/inno-payload -Version $version
-      - name: Publish and retain the latest version
+          ./installer/inno/test.ps1 -PayloadDirectory ".packaging/payload/$version" -Version $version
+          ./installer/inno/test-custom.ps1 -PayloadDirectory ".packaging/payload/$version" -Version $version
+      - name: Publish installer and retain verified release targets
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $version = (Get-Content landrop/version.json -Raw | ConvertFrom-Json).version
-          $prefix = "dist/LanDrop-v$version-windows-x64"
-          Copy-Item -LiteralPath dist/LanDrop.exe -Destination "$prefix-portable.exe"
-          git archive --format=zip --prefix=LanDrop/ -o "dist/LanDrop-v$version-Source.zip" HEAD
-          if ($LASTEXITCODE -ne 0) { throw 'Source archive failed' }
-          $files = @("$prefix-setup.exe", "$prefix-setup.exe.sha256", "$prefix-setup.exe.build.json", "$prefix-portable.exe", "dist/LanDrop-v$version-Source.zip")
-          ./scripts/publish-verified-release.ps1 -Version $version -Title "LanDrop $version" -NotesFile "docs/releases/$version.md" -Files $files -KeepLatestOnly
+          $state = Get-Content .packaging/state.json -Raw | ConvertFrom-Json -AsHashtable
+          $installer = $state.targets['windows/x64/stable'].current.installer
+          ./scripts/publish-verified-release.ps1 -Version $version -Title "LanDrop $version" -NotesFile "docs/releases/$version.md" -Files @($installer)
+      - name: Keep internal build and source records
+        uses: actions/upload-artifact@v4
+        with:
+          name: LanDrop-delivery-records-${{ github.ref_name }}
+          path: |
+            .packaging/state.json
+            .packaging/records/
+          retention-days: 90

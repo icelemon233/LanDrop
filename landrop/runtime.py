@@ -5,11 +5,39 @@ import ctypes
 import json
 import os
 import tempfile
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import __version__
 from .errors import AppError
+
+
+def replace_record(temporary: Path, target: Path) -> None:
+    """Retry a short Windows reader conflict without exposing a partial lifecycle record."""
+    try:
+        previous = target.lstat()
+    except FileNotFoundError:
+        previous = None
+    if previous is not None and (target.is_symlink() or not target.is_file()):
+        raise PermissionError('Invalid lifecycle record target')
+    for attempt in range(6):
+        try:
+            os.replace(temporary, target)
+            return
+        except OSError as error:
+            if os.name != 'nt' or getattr(error, 'winerror', None) not in (5, 32, 33) or attempt == 5:
+                raise
+            time.sleep(0.01 * (2 ** attempt))
+            try:
+                current = target.lstat()
+            except FileNotFoundError:
+                current = None
+            # Never overwrite a new owner's request just because we had to wait.
+            if ((previous is None) != (current is None) or
+                    previous is not None and current is not None and
+                    (not os.path.samestat(previous, current) or previous.st_mtime_ns != current.st_mtime_ns)):
+                raise FileExistsError('Lifecycle record changed while being saved') from error
 
 
 def _dpapi(value: bytes, decrypt: bool) -> bytes:
@@ -99,7 +127,7 @@ class RuntimeStore:
                 os.fsync(file.fileno())
             if os.name != 'nt':
                 os.chmod(temporary, 0o600)
-            os.replace(temporary, self.path)
+            replace_record(temporary, self.path)
         finally:
             if temporary:
                 temporary.unlink(missing_ok=True)

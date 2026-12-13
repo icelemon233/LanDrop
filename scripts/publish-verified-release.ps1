@@ -2,13 +2,20 @@ param(
   [Parameter(Mandatory)][string]$Version,
   [Parameter(Mandatory)][string]$Title,
   [Parameter(Mandatory)][string]$NotesFile,
-  [Parameter(Mandatory)][string[]]$Files,
-  [switch]$KeepLatestOnly
+  [Parameter(Mandatory)][string[]]$Files
 )
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 if($Version -notmatch '^\d+\.\d+\.\d+$'){throw 'Use a semantic application version.'}
 if(-not $env:GITHUB_REPOSITORY -or -not $env:GH_TOKEN){throw 'Run with the repository release identity and GitHub token.'}
+$projectRoot=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+$product=Get-Content -LiteralPath (Join-Path $PSScriptRoot 'cinna-product.json') -Raw | ConvertFrom-Json
+if((& git status --porcelain | Out-String).Trim()){throw 'Commit the reviewed source before publishing; a dirty build cannot be represented by the release tag.'}
+$state=Get-Content -LiteralPath (Join-Path $projectRoot '.packaging\state.json') -Raw | ConvertFrom-Json -AsHashtable
+$current=$state.targets['windows/x64/stable'].current
+if(-not $current -or $current.version -ne $Version){throw 'No validated current delivery matches this release.'}
+$primary=@($Files|Where-Object {[IO.Path]::GetFullPath($_) -eq [IO.Path]::GetFullPath($current.installer)})
+if($primary.Count -ne 1 -or (Get-FileHash -LiteralPath $primary[0] -Algorithm SHA256).Hash.ToLowerInvariant() -ne $current.sha256){throw 'The verified installer must be included unchanged.'}
 $publishRepo=$env:GITHUB_REPOSITORY
 $publishTag='v'+$Version
 $publishCommit=(& git rev-parse HEAD).Trim()
@@ -38,18 +45,35 @@ foreach($publishFile in $Files){
 if($LASTEXITCODE -ne 0){throw 'Verified release publication failed.'}
 $publishCurrent=& gh api ('repos/'+$publishRepo+'/releases/tags/'+$publishTag) | ConvertFrom-Json
 if($LASTEXITCODE -ne 0 -or $publishCurrent.draft){throw 'Published release could not be confirmed.'}
-if($KeepLatestOnly){
-  # The latest-only distribution policy is explicitly requested for these apps.
-  # Delete release objects/assets only, preserving source commits and Git tags.
-  do{
-    $publishOld=@((& gh api ('repos/'+$publishRepo+'/releases?per_page=100') | ConvertFrom-Json) | Where-Object id -ne $publishCurrent.id)
-    if($LASTEXITCODE -ne 0){throw 'Old release inventory failed.'}
-    foreach($publishObsolete in $publishOld){
-      & gh api --method DELETE ('repos/'+$publishRepo+'/releases/'+$publishObsolete.id)
-      if($LASTEXITCODE -ne 0){throw ('Old release cleanup failed: '+$publishObsolete.tag_name)}
-    }
-  }while($publishOld.Count -gt 0)
-  $publishFinal=@((& gh api ('repos/'+$publishRepo+'/releases?per_page=100') | ConvertFrom-Json))
-  if($LASTEXITCODE -ne 0 -or $publishFinal.Count -ne 1 -or $publishFinal[0].id -ne $publishCurrent.id){throw 'Expected only the new release after cleanup.'}
+# A verified marker links published asset digests to the checked local delivery.
+$markerAssets=[ordered]@{}
+foreach($file in $Files){$markerAssets[[IO.Path]::GetFileName($file)]=(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()}
+$marker=@{schema=1;product=$product.name;version=$Version;assets=$markerAssets}|ConvertTo-Json -Compress -Depth 5
+$publishNotes=Join-Path $projectRoot ('.packaging\publish-notes-'+[Guid]::NewGuid().ToString('N')+'.md')
+[IO.File]::WriteAllText($publishNotes,([IO.File]::ReadAllText([IO.Path]::GetFullPath($NotesFile))+[Environment]::NewLine+'<!-- cinna-verified-release: '+$marker+' -->'+[Environment]::NewLine),[Text.UTF8Encoding]::new($false))
+& gh release edit $publishTag --repo $publishRepo --notes-file $publishNotes
+if($LASTEXITCODE -ne 0){throw 'Published verification marker could not be recorded; no old release was removed.'}
+$inventory=@()
+$page=1
+while($true){
+  $batch=@((& gh api ('repos/'+$publishRepo+'/releases?per_page=100&page='+$page)|ConvertFrom-Json))
+  if($LASTEXITCODE -ne 0){throw 'Release inventory failed; preserving history.'}
+  $inventory+=$batch
+  if($batch.Count -lt 100){break};$page++
 }
+$inventoryFile=Join-Path $projectRoot '.packaging\release-inventory.json'
+$inventory|ConvertTo-Json -Depth 15|Set-Content -LiteralPath $inventoryFile -Encoding utf8NoBOM
+$plan=& node (Join-Path $PSScriptRoot 'cinna-release-policy.mjs') $inventoryFile ([string]$publishCurrent.id) $product.name | ConvertFrom-Json
+if($LASTEXITCODE -ne 0){throw 'Release cleanup could not be proven safe.'}
+foreach($releaseId in $plan.deleteReleases){
+  if([string]$releaseId -notmatch '^\d+$'){throw 'Invalid release identity'}
+  & gh api --method DELETE ('repos/'+$publishRepo+'/releases/'+$releaseId)
+  if($LASTEXITCODE -ne 0){throw 'Old release cleanup failed.'}
+}
+foreach($assetId in $plan.deleteAssets){
+  if([string]$assetId -notmatch '^\d+$'){throw 'Invalid asset identity'}
+  & gh api --method DELETE ('repos/'+$publishRepo+'/releases/assets/'+$assetId)
+  if($LASTEXITCODE -ne 0){throw 'Old target asset cleanup failed.'}
+}
+foreach($warning in $plan.warnings){Write-Warning $warning}
 Write-Output ('Published and verified '+$publishCurrent.html_url)

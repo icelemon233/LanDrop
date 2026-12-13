@@ -8,7 +8,7 @@ Transfer files between a Windows PC and an Android phone over your local network
 
 [Download for Windows](https://github.com/icelemon233/LanDrop/releases/latest) · [Build from source](./docs/development.md)
 
-Windows 10/11 x64. The interface is in Simplified Chinese.
+Requires Windows 10 version 1903 (build 18362) or later, or Windows 11, on x64. The interface is in Simplified Chinese. Validation currently uses Windows 11. Windows 10 version 1903 awaits physical-system testing.
 
 <p>
   <picture>
@@ -32,7 +32,7 @@ Windows 10/11 x64. The interface is in Simplified Chinese.
 
 ## Get started
 
-1. Run the Windows installer and open **LanDrop**. Python and a phone app are unnecessary. The installer sets up WebView2 if it is missing, which requires an internet connection.
+1. Run the Windows installer and open **LanDrop**. The required runtimes are included. The phone connects through its browser after scanning the QR code.
 2. Connect the PC and phone to the same local network, then add files on the PC.
 3. Scan the QR code and open the page in your phone's browser. Select a file to download or choose **发送文件到电脑** (Send files to PC) to upload.
 

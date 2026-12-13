@@ -13,16 +13,14 @@ jobs:
           node-version: '24'
       - run: npm install --global pnpm@11.25.0
       - run: pnpm install --frozen-lockfile
+      - run: python -m pip install -r requirements-build.txt
       - run: pnpm check
       - run: pnpm build
       - run: pnpm test
-      - run: python -m pip install -r requirements-build.txt
       - run: python -m unittest discover -s tests -v
       - run: python scripts/package.py
-      - run: python scripts/build_installer.py
-      - run: ./scripts/ensure-ci-webview.ps1
-        shell: pwsh
+      - run: python scripts/build_installer.py --package-only
       - run: python scripts/test_installer.py
       - name: Test custom native interface and upgrade recovery
         shell: pwsh
-        run: ./installer/inno/test-custom.ps1 -PayloadDirectory build/inno-payload -Version ((Get-Content landrop/version.json -Raw | ConvertFrom-Json).version)
+        run: ./installer/inno/test-custom.ps1 -PayloadDirectory (".packaging/payload/"+((Get-Content landrop/version.json -Raw | ConvertFrom-Json).version)) -Version ((Get-Content landrop/version.json -Raw | ConvertFrom-Json).version)

@@ -1,0 +1,13 @@
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { spawn, spawnSync } from 'node:child_process';
+const root = path.resolve(import.meta.dirname, '..');
+const build = spawnSync(process.execPath, [path.join(root, 'scripts/build-frontend.mjs')], { cwd: root, stdio: 'inherit', windowsHide: true });
+if (build.status !== 0) process.exit(build.status || 1);
+const require = createRequire(import.meta.url);
+const electron = require('electron');
+const environment = { ...process.env };
+delete environment.ELECTRON_RUN_AS_NODE;
+const child = spawn(electron, [root, ...process.argv.slice(2)], { cwd: root, stdio: 'inherit', windowsHide: false, env: environment });
+child.once('error', (error) => { throw error; });
+child.once('close', (code) => process.exit(code || 0));

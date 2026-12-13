@@ -1,19 +1,32 @@
 {
   "name": "lan-drop",
+  "version": "1.4.0",
+  "productName": "LanDrop",
   "private": true,
   "type": "module",
+  "main": "desktop/main.cjs",
+  "description": "Local Windows and mobile-browser file transfer",
+  "license": "UNLICENSED",
   "packageManager": "pnpm@11.25.0",
   "engines": {
-    "node": ">=22"
+    "node": ">=24.19.0 <25"
   },
   "scripts": {
-    "check": "tsc --noEmit",
-    "build": "node scripts/clean.mjs && tsc && node scripts/build.mjs",
-    "test": "node --test tests/frontend/*.test.mjs"
+    "dev": "node scripts/dev.mjs",
+    "dev:renderer": "tsc --watch",
+    "desktop": "electron .",
+    "check": "tsc --noEmit && node scripts/check-desktop.mjs && node scripts/build-frontend.mjs && node --test tests/frontend/*.test.mjs tests/desktop/*.test.cjs",
+    "build": "node scripts/build-frontend.mjs",
+    "build:app": "pnpm build && node scripts/package-app.mjs",
+    "package": "pnpm build:app && node scripts/package-installer.mjs",
+    "test:tray": "node scripts/test-tray-menu.mjs",
+    "test": "node scripts/build-frontend.mjs && node --test tests/frontend/*.test.mjs tests/desktop/*.test.cjs tests/integration/*.test.mjs"
   },
   "devDependencies": {
     "lucide-static": "1.61.0",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "electron": "45.0.0",
+    "electron-builder": "26.15.3"
   },
   "author": "Cinna"
 }

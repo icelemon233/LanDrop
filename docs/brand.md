@@ -10,9 +10,9 @@
 | `resources/icon-master.png` | 1024px 方形母版 |
 | `resources/app.ico` | exe、安装器、卸载器、系统应用入口和快捷方式 |
 | `resources/installer-sidebar.bmp`、`installer-header.bmp` | 安装向导侧栏、安装及卸载页头 |
-| `frontend/assets/cinna-icon.png` | 界面标识、空状态和系统窗口 |
-| `frontend/assets/favicon-16.png`、`favicon-32.png`、`favicon-48.png` | 浏览器页签 |
-| `frontend/assets/apple-touch-icon.png` | 浏览器添加到主屏幕使用的图标 |
+| `src/assets/cinna-icon.png` | 界面标识、空状态和系统窗口 |
+| `src/assets/favicon-16.png`、`favicon-32.png`、`favicon-48.png` | 浏览器页签 |
+| `src/assets/apple-touch-icon.png` | 浏览器添加到主屏幕使用的图标 |
 | `docs/assets/icon.png` | README 的 512px 透明圆角图标 |
 
 运行 `python scripts/export_brand.py` 统一导出。需要 Pillow。`resources/brand/manifest.json` 记录原图与全部导出文件的 SHA-256；原图更新后必须重新导出，再构建前端和安装包。

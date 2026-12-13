@@ -8,7 +8,7 @@ $uiRoot=Join-Path $uiProject ($uiParent+'\inno-qa-'+[Guid]::NewGuid().ToString('
 $uiSetup=Join-Path $uiRoot 'custom-ui-qa.exe'
 & (Join-Path $PSScriptRoot 'build.ps1') -PayloadDirectory $PayloadDirectory -Version $Version -OutputFile $uiSetup -CompilerPath $CompilerPath -QaRoot $uiRoot -QaTheme dark | Write-Host
 & (Join-Path $PSScriptRoot 'ui\test.ps1') | Write-Host
-$uiRecord=Get-Content -LiteralPath ($uiSetup+'.build.json') -Raw | ConvertFrom-Json
+$uiRecord=Get-Content -LiteralPath (Join-Path $uiRoot 'records\installer.build.json') -Raw | ConvertFrom-Json
 if($uiRecord.qaRoot -ne $uiRoot){throw 'Custom UI QA requires isolated registration and paths.'}
 $uiApp=Join-Path $uiRoot '程序 安装'
 $uiData=Join-Path $uiRoot 'data'

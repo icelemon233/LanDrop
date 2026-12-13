@@ -17,3 +17,7 @@ dist/
 .deps/
 .installer-build/
 *.log
+.packaging/
+installers/
+# Retired locally generated host component.
+resources/Cinna.TrayMenu.dll

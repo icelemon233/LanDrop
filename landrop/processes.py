@@ -76,6 +76,15 @@ class ProcessWaiter:
             if self.api.WaitForSingleObject(handle, remaining) != 0:
                 raise AppError('旧程序尚未完全退出，请稍后重试安装。', 409, 'process-pending')
 
+    def running(self) -> bool:
+        for handle in self.handles:
+            result = self.api.WaitForSingleObject(handle, 0)
+            if result == 258:
+                return True
+            if result != 0:
+                raise AppError('无法确认程序状态，请稍后重试。', 409, 'process-unavailable')
+        return False
+
     def close(self):
         for handle in self.handles:
             self.api.CloseHandle(handle)

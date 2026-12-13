@@ -16,7 +16,7 @@
     "style": "Cinna application icon series",
     "generator": "OpenAI imagegen",
     "windowsIcon": "resources/app.ico",
-    "interfaceIcon": "frontend/assets/cinna-icon.png",
+    "interfaceIcon": "src/assets/cinna-icon.png",
     "readmeIcon": "docs/assets/icon.png"
   }
 }

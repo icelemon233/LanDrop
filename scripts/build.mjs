@@ -10,8 +10,11 @@ const themeCss = Object.entries(themes).map(([theme, colors]) => {
 }).join('\n');
 const { sidebar, content, controls } = shell;
 const variables = {
+  'desktop-caption-height': shell.titlebar.height, 'caption-icon-size': shell.titlebar.iconSize,
+  'caption-icon-inset': shell.titlebar.iconLeftInset, 'caption-icon-gap': shell.titlebar.iconNameGap,
+  'caption-font-size': shell.titlebar.nameFontSize, 'caption-button-width': shell.titlebar.captionButtonWidth,
   'sidebar-expanded': sidebar.expandedWidth, 'sidebar-collapsed': sidebar.collapsedWidth,
-  'nav-height': sidebar.rowHeight, 'nav-top': sidebar.topInset, 'nav-inset': sidebar.horizontalInset,
+  'nav-height': sidebar.rowHeight, 'nav-gap': sidebar.rowGap, 'nav-top': sidebar.topInset, 'nav-inset': sidebar.horizontalInset,
   'nav-icon-column': sidebar.iconColumnWidth, 'icon-size': sidebar.iconSize,
   'sidebar-hide-delay': `${sidebar.hoverHideDelayMs}ms`, 'footer-inset': sidebar.footer.inset,
   'footer-height': sidebar.footer.height, 'footer-gap': sidebar.footer.gap,
@@ -26,12 +29,32 @@ const variables = {
   'page-title-weight': String(content.pageTitleFontWeight), 'section-title-weight': String(content.sectionTitleFontWeight),
   'section-gap': content.sectionGap, 'label-gap': controls.labelBottomGap,
   'menu-item-height': controls.menuItemHeight, 'menu-inset': controls.menuInset, 'menu-radius': controls.menuRadius,
+  'space-header-body': content.headerBodyGap,
+  'space-panel': content.panelPadding,
+  'space-card': content.cardGap,
+  'space-section': content.sectionGap,
+  'space-actions': controls.actionGroupGap,
+  'space-button-icon': controls.buttonIconTextGap,
+  'space-button-inline': controls.buttonHorizontalPadding,
+  'space-text-pair': content.primarySecondaryTextGap,
+  'space-input-action': controls.inputActionGap,
+  'space-field-feedback': controls.fieldFeedbackGap,
+  'space-thumbnail-text': content.thumbnailTextGap,
+  'space-caption': content.imageCaptionGap,
+  'space-list-block': content.listRowVerticalPadding,
+  'space-fields': content.formFieldGroupGap,
+  'space-paragraph': content.paragraphGap,
+  'space-field-inline': controls.fieldHorizontalPadding,
+  'space-choice-label': controls.choiceControlLabelGap,
+  'space-footer': content.dialogContentActionsGap,
+  'space-dropdown': controls.dropdownTriggerGap,
+  'space-cell-inline': content.tableCellHorizontalPadding,
 };
 const shellCss = ':root {' + Object.entries(variables).map(([key, value]) => `--${key}:${typeof value === 'number' ? `${value}px` : value};`).join('') + '}';
 writeFileSync('landrop/web/assets/theme.css', themeCss + '\n' + shellCss + '\n');
-copyFileSync('frontend/index.html', 'landrop/web/index.html');
-copyFileSync('frontend/style.css', 'landrop/web/assets/style.css');
-cpSync('frontend/assets', 'landrop/web/assets', { recursive: true });
+copyFileSync('src/index.html', 'landrop/web/index.html');
+copyFileSync('src/style.css', 'landrop/web/assets/style.css');
+cpSync('src/assets', 'landrop/web/assets', { recursive: true });
 const require = createRequire(import.meta.url);
 const lucideRoot = dirname(require.resolve('lucide-static/package.json'));
 const symbols = [...new Set(Object.values(iconNames))].sort().map(name => {

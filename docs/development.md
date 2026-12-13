@@ -1,57 +1,54 @@
 # Development
 
-Use Python 3.12 with Tk, Node.js 22+ and pnpm 11.25.0 on Windows x64. The desktop host uses pywebview with the installed Microsoft Edge WebView2 Runtime. Tk is used only for startup errors and upgrade confirmation before the main window exists. Application version comes from `landrop/version.json`; Python, the HTTP health endpoint, PE resources and installer use it.
+Use Node.js 24, pnpm 11.25.0 and Python 3.12 on Windows x64. The declared deployment minimum is Windows 10 version 1903, build 18362, with Windows 11 also targeted. Current validation uses Windows 11. Windows 10 version 1903 awaits physical-system testing. Electron 45 owns the desktop window. The packaged Python transfer service carries its runtime. `landrop/version.json` supplies the product version. The webpage build synchronizes `package.json` before recording its input fingerprint, and packaging checks the two values.
 
 ```powershell
 python -m venv .venv
 .venv/Scripts/python.exe -m pip install -r requirements-build.txt
 pnpm install --frozen-lockfile
 pnpm check
-pnpm build
 pnpm test
 .venv/Scripts/python.exe -m unittest discover -s tests -v
-.venv/Scripts/python.exe main.py
+pnpm dev
 ```
 
-Synthetic UI fixtures require both `--test-data` and a separate `--state-dir`. The app displays a test banner. A headless test run uses `--headless --no-browser --port 0`. Do not use real user data for tests. Generated `landrop/web/` is excluded from the source archive; build it before running.
+`pnpm dev` compiles the shared webpage and launches the real Electron host with its private Python worker. `pnpm dev:renderer` watches TypeScript for browser-code debugging. `pnpm desktop` launches Electron against the existing compiled webpage. The application continues to use the Python service's authenticated loopback origin in development.
 
-## Boundaries
+## Commands
 
-| Module | Responsibility |
+| Command | Result |
 | --- | --- |
-| main, launcher, runtime, processes | Composition, authenticated startup, DPAPI runtime info, instance lock, orderly upgrade |
-| settings | Validation, protected corrupt state, atomic commits and explicit recovery |
-| state, files | Catalog, background scans, path and opened-handle checks |
-| sessions, transfers | Connection lifecycle, owner-bound idempotent uploads and final commit |
-| server | HTTP, host/origin checks, separate local/LAN worker budgets, socket cleanup |
-| desktop_window | Independent Windows window, UI-thread file pickers, restricted navigation, saved close behavior, tray, activation and explicit shutdown |
-| desktop, platform_identity, window_runtime | Pre-window prompts, stable Windows identity and WebView2 detection |
-| frontend/api, session | Nested response validation, shared reads, late-response rejection |
-| frontend/features, ui | File lists, upload queue, dialogs, preferences and rendering |
+| `pnpm check` | Strict TypeScript, desktop syntax and existing browser/desktop regressions |
+| `pnpm test` | Browser, desktop-boundary and isolated live-worker transfer tests |
+| `pnpm build` | Shared desktop/phone webpage under `landrop/web/` |
+| `pnpm build:app` | Complete Electron and Python-service payload |
+| `pnpm package` | Package-only Inno installer |
+| `pwsh -File scripts/deliver.ps1 -PackageOnly` | Complete verified package-only delivery |
 
-Settings and committed uploads are server facts. The UI distinguishes confirmed cancellation from an unknown outcome and can check the same task ID. File blobs are not persisted in browser storage. Scanner limits per root are 30,000 files, 5,000 directories and about five seconds. Links and hidden paths are skipped.
+The browser tests consume compiled modules, so `check` and `test` prepare the webpage before running them. The source tree and ownership boundaries are described in [project structure](project-structure.md).
 
-Windows downloads verify the actual handle with [GetFinalPathNameByHandleW](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getfinalpathnamebyhandlew). Runtime credentials use [DPAPI](https://learn.microsoft.com/en-us/windows/win32/seccrypto/example-c-program-using-cryptprotectdata).
-
-Automatic port selection skips browser-blocked ports from the [Fetch standard](https://fetch.spec.whatwg.org/#port-blocking). An explicitly blocked port is rejected before startup.
-
-## Package
+## Isolation and authentication
 
 ```powershell
-python scripts/package.py
-python scripts/smoke_exe.py dist/LanDrop.exe
-python scripts/build_installer.py
-python scripts/test_installer.py
+pnpm dev --test-data --qa-loopback --state-dir .local/electron-qa --port 0
 ```
 
-The installer uses pinned Inno Setup 7.1.0 and the [shared native installer](../installer/inno/README.md). The compiler download is verified by SHA-256 and publisher, then used in portable mode. `--compiler <ISCC.exe>` selects an existing copy. The settings drawer offers current-user/all-users scope, a destination and separate desktop/Start menu choices. All-users mode requests Windows elevation only after Install. Current-user mode does not.
+Synthetic QA uses a separate state directory and displays the existing test banner. The service binds only to loopback with `--qa-loopback`. The Electron host gives its worker a fresh secret through the private parent pipe. The worker establishes the administrator cookie through that channel, and its HTTP administrator routes require the owning host's request proof. The phone pairing flow retains its separate expiring credential and HttpOnly cookie.
 
-Setup and uninstall share a maintenance mutex and request normal exit through the existing authenticated application protocol. `/VERYSILENT /CURRENTUSER /SUPPRESSMSGBOXES /NORESTART` refuses a running app; adding `/CLOSEAPP` permits normal shutdown. No process is force-killed. Legacy registration is retired after a successful install in its existing directory. Changing an existing destination requires uninstalling first. User data and unrelated installation-directory files remain.
+The preload exposes fixed context and lifecycle-status calls. The main process verifies the sender window, main frame and current instance URL. Native file dialogs, received-folder opening, activation, theme and exit are allowlisted worker requests. The service keeps the existing validation, upload ownership, atomic file commits, cancellation and path checks.
 
-The smoke test uses Python's standard `BROWSER` override as a trap: any external-browser launch fails the check. With isolated `--test-data`, the real window records a read-only observation of its authenticated UI, then the script checks window reuse, redirect/cookie flow, restart and file hashes. The observer does not operate the GUI or record connection credentials. Headless mode is explicit; it does not launch a browser. The legacy `--no-browser` flag remains accepted for compatibility.
+Closing the window follows the saved tray/exit preference. A visible tray restore entry is available before the window can hide. Final exit closes owned downloads and transfers through normal service shutdown. Fresh product/PID/nonce maintenance requests wait for active jobs and unapplied drafts. Closing the private parent pipe also lets an orphaned service shut down normally.
 
-For an isolated visible native installer, pass `--qa-root .local/inno-qa-<32-character GUID>`; the root must be inside this project. Registry keys, shortcuts, files and user data are isolated at compile time. `scripts/test_installer.py` builds its own QA installer. The Microsoft bootstrapper remains pinned in `resources/webview2-bootstrapper.json`; the builder verifies its hash and Microsoft signature. QA refuses to modify shared runtimes. All-users UAC and a genuinely missing runtime need separate interactive verification.
+## Packaging
 
-The original Cinna portrait is in `resources/cinna-portrait.png`. Use Pillow with `scripts/export_brand.py` to re-export icons. WebView and native caption/menu colors come from landrop/ui_theme.json; scripts/build.mjs generates the browser theme stylesheet. Assets and fonts are not fetched at runtime.
+`scripts/package.py` freezes only the transfer worker, then invokes the pinned Electron builder. `resources/service/` contains the worker and its Python libraries. Electron/Chromium and Python/component licenses are included in the payload. Icon exports still come from `project.json` through `scripts/export_brand.py`.
 
-The full-window scene, settings drawer, red cancellation button, completion actions and upgrade recovery share one implementation. Run `installer/inno/test-custom.ps1` alongside the existing installer tests. Current evidence and manual verification limits are in [custom-installer-validation.md](custom-installer-validation.md).
+The Inno Setup 7.1.0 installer retains the existing application identity, scope, install path and user-data directory. `RequiresWebView2` is false for the Electron payload. Its `BackgroundExecutables` list includes the transfer worker. `MaintenanceHelper` identifies the independently executable `resources/maintenance/LanDrop.Maintenance.exe`, which carries its own Python runtime. The shared native installer offers current-user/all-users scope and desktop/Start-menu shortcuts.
+
+The standalone controller accepts `--headless --check-running` and `--headless --prepare-upgrade`. It returns 0 for verified quiescence, 10 for a running or non-idle profile, and 20 when identity or state cannot be verified. `--prepare-upgrade` uses the existing private lifecycle-file protocol and waits for owned process handles and the exclusive profile lock. It preserves active transfers and unapplied drafts. QA supplies `--test-data --qa-loopback --state-dir <absolute isolated profile>`. A copied controller can run by itself from the installer's temporary directory.
+
+`scripts/verify-delivery.py` compares the real ASAR and frozen webpage resources, runs the packaged Electron self-test on synthetic data and checks normal exit. GUI verification has separate real-window evidence. `scripts/verify-data-roundtrip.py` exercises actual old/new/old readers and writers, using the packaged transfer worker for Electron versions.
+
+`main.py --headless` remains a standalone transfer-service CLI with normal instance and updater controls. It uses the same settings, sessions and transfer engine. The desktop entry launches Electron, and packaged services use `service.py`. Historical GUI observations retain their original version and archived host context.
+
+See [packaging and upgrades](packaging.md) for exact source snapshots, payload hashes, recovery bundles and isolated installer checks.
