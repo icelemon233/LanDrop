@@ -1,3 +1,4 @@
+import { soundEnabled } from '../cinna/feedback.js';
 import type { Snapshot } from '../models.js';
 import type { Preferences } from './preferences.js';
 import { escape as e, html } from './dom.js';
@@ -11,6 +12,7 @@ export function renderSettings(target: HTMLElement, state: Snapshot, preferences
       <h2 id="appearance-heading">外观</h2>
       <span class="field-label">主题</span>
       <fieldset class="cn-switch" aria-label="主题">${themeOptions}</fieldset>
+      ${state.role==='admin'?'<div class="drop-feedback"><span>交互音效</span><button type="button" class="cn-audio" role="switch" aria-checked="'+String(soundEnabled())+'" aria-label="交互音效" data-action="toggle-sound"></button></div>':''}
     </section>
     <section class="settings-section" id="window-settings" hidden aria-labelledby="window-heading">
       <h2 id="window-heading">窗口与退出</h2>

@@ -50,6 +50,7 @@ export function updateHome(state: Snapshot, home: boolean, offline: boolean) {
   element('#received-total').textContent=(state.received?.length??0).toLocaleString('zh-CN');
   element('#activity-total').textContent=(state.history?.length??0).toLocaleString('zh-CN');
   const live=(state.devices??[]).filter(d=>Date.now()/1000-d.seen<18).length;
+  target.dataset.connection=offline?'offline':(state.activeTransfers??0)>0?'sending':live?'paired':'waiting';
   element('#welcome').textContent=offline?'连接已中断':live?'已连接 '+live+' 台设备':'发送到手机';
   element('#home-status').textContent=offline?'连接恢复后可继续传输':'将文件拖入窗口，或直接添加文件。';
   for(const b of shell.querySelectorAll<HTMLButtonElement>('[data-action="add-files"], [data-action="add-folder"]')){

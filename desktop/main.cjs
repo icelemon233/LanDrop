@@ -263,7 +263,7 @@ async function desktopCall(message) {
 
 async function createTray() {
   try {
-    const image = nativeImage.createFromPath(path.join(__dirname, 'tray.png'));
+    const image = nativeImage.createFromPath(iconPath);
     if (image.isEmpty()) throw new Error('托盘图标资源缺失。');
     tray = new Tray(image);
     tray.setToolTip('LanDrop');

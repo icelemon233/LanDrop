@@ -1,3 +1,4 @@
+import { feedback, setSound, soundEnabled } from './cinna/feedback.js';
 import { ApiError, checkDownload, request } from './api.js';
 import { SessionController } from './session.js';
 import { UploadQueue } from './features/uploads.js';
@@ -30,6 +31,24 @@ let toastTimer = 0,
 const preferences = new Preferences(() => render());
 const view = new View(preferences);
 const dialogs = new Dialogs();
+let zoomSource: HTMLElement | undefined;
+
+function expandPairCode(button: HTMLElement): void {
+  if (preferences.private || session.connection.phase !== 'connected' ||
+      session.connection.snapshot?.role !== 'admin' || !button.isConnected) return;
+  const source = button.querySelector<HTMLImageElement>('img');
+  if (!source) return;
+  feedback('card');
+  zoomSource=button;
+  dialogs.open('扫码连接', '<button type="button" class="pair-zoom" aria-label="收起二维码" title="收起二维码" data-action="close-dialog"></button>');
+  const large=element('.pair-zoom');
+  large.append(source.cloneNode(false));
+  const dialog=element<HTMLDialogElement>('#dialog');
+  dialog.addEventListener('close', () => {
+    large.remove();
+    if(zoomSource===button)zoomSource=undefined;
+  }, {once:true});
+}
 const selects = new Selects((select, value) => {
   void changeSelect(select, value).catch(report);
 });
@@ -81,6 +100,15 @@ function render(): void {
     if(element<HTMLDialogElement>('#dialog').open) dialogs.close();
   }
   view.render(session.connection);
+  if (zoomSource && (!zoomSource.isConnected || preferences.private ||
+      state?.role !== 'admin' || session.connection.phase!=='connected')) {
+    const zoom=document.querySelector('#dialog .pair-zoom');
+    if(zoom) {
+      zoom.remove();
+      dialogs.close();
+    }
+    zoomSource=undefined;
+  }
   if (state) {
     if(revoked){ uploads=newQueue(); revoked=false; }
     const anchor=element('#drop-zone');
@@ -233,6 +261,7 @@ function folderDialog(): void {
 async function action(button: HTMLElement): Promise<void> {
   const name = button.dataset.action,
     identifier = button.dataset.id ?? '';
+  if (name === 'zoom-qr') return expandPairCode(button);
   if (name === 'close-dialog') {
     dialogs.close();
     return;
@@ -244,6 +273,11 @@ async function action(button: HTMLElement): Promise<void> {
     render();
     element('#content-grid').scrollTop=0;
     element('#pair-toggle').focus({preventScroll:true});
+    return;
+  }
+  if (name === 'toggle-sound') {
+    setSound(!soundEnabled());
+    button.setAttribute('aria-checked',String(soundEnabled()));
     return;
   }
   if (name === 'theme') {

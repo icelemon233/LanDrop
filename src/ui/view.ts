@@ -79,7 +79,7 @@ export class View {
     html(element('#privacy-button'), icon(this.preferences.private ? 'eye-off' : 'eye'));
     if (admin) element('#transfer-summary').textContent = state.activeTransfers ? `${state.activeTransfers} 个传输任务正在处理` : '';
     if (settings) return;
-    if (home || devices) { this.renderComputer(state); return; }
+    if (home || devices) { this.renderComputer(state, offline); return; }
     if (this.view === 'activity') {
       const history = state.history ?? [];
       html(element('#list-title'), `本次运行 · ${history.length} 条记录`);
@@ -94,7 +94,7 @@ export class View {
       const title = this.view === 'received' ? `${amount} 个文件` : `${label} <span class="count">${amount}</span>`;
       html(element('#list-title'),title);
     }
-    if (admin) this.renderComputer(state);
+    if (admin) this.renderComputer(state, offline);
   }
   private shell(state: Snapshot): void {
 
@@ -108,9 +108,9 @@ export class View {
     element<HTMLInputElement>('#search-input').value = this.query;
 
   }
-  private renderComputer(state: Snapshot): void {
+  private renderComputer(state: Snapshot, offline: boolean): void {
     const hidden = this.preferences.private;
-    const pairKey = `${hidden}|${state.pairUrl}|${state.address}|${state.addresses?.join(',')}`;
+    const pairKey = `${offline}|${hidden}|${state.pairUrl}|${state.address}|${state.addresses?.join(',')}`;
     if (pairKey !== this.pair) {
       this.pair = pairKey;
       const addresses=state.addresses??[];
@@ -118,11 +118,11 @@ export class View {
       const addressView=addresses.length===1
         ? `<span class="only-address">${e(addresses[0])}:${state.port}</span>`
         : `<select id="address-select" aria-label="选择局域网地址">${addresses.map(ip=>`<option value="${e(ip)}" ${ip===state.address?'selected':''}>${e(ip)}:${state.port}</option>`).join('')}</select>`;
-      const publicView=`<div class="qr-frame"><img src="/api/qr?v=${Date.now()}" width="230" height="230" alt="用手机扫描此二维码连接电脑" /></div>
+      const publicView=`<button type="button" class="qr-frame" data-action="zoom-qr" title="放大二维码" aria-label="放大连接二维码" aria-haspopup="dialog"><img src="/api/qr?v=${Date.now()}" width="230" height="230" alt="用手机扫描此二维码连接电脑" /></button>
       <p class="pair-help">连上同一局域网，用手机扫码打开。</p>
       <div class="address-row"><span class="address-caption">地址</span>${addressView}<button class="icon-button" data-action="copy-link" title="复制连接链接" aria-label="复制手机连接链接">${icon('copy')}</button></div>`;
       const privateView=`<div class="private-pair"><img class="brand-day" src="/assets/cinna-icon.png" alt="" width="96" height="96" /><img class="brand-night" src="/assets/cinna-icon-dark.png" alt="" width="96" height="96" /><p>连接信息已隐藏</p><button class="button secondary" data-action="privacy">显示二维码</button></div>`;
-      html(element('#pair-content'),hidden?privateView:addresses.length&&state.pairUrl?publicView:empty);
+      html(element('#pair-content'),hidden?privateView:offline?'<div class="qr-frame"><p>等待连接恢复</p></div>':addresses.length&&state.pairUrl?publicView:empty);
     }
     const reset = element('#pair-content').parentElement?.querySelector('[data-action="reset-pairs"]');
     if (!reset) element('#pair-content').insertAdjacentHTML('afterend', '<button class="text-button reset-link" data-action="reset-pairs">'+icon('refresh')+'重置连接</button>');
