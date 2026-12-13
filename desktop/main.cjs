@@ -26,6 +26,7 @@ const headless = argv.includes('--headless') || option('--self-test') !== undefi
 const checkRunning = argv.includes('--check-running');
 const prepareUpgrade = argv.includes('--prepare-upgrade') || argv.includes('--request-exit');
 const loopback = argv.includes('--qa-loopback');
+const hiddenQa = testData && (argv.includes('--qa-hidden') || argv.includes('--ui-qa-hidden'));
 const profile = path.join(dataDirectory, 'electron-profile');
 const runtimeFile = path.join(dataDirectory, 'electron-runtime.json');
 const maintenanceFile = path.join(dataDirectory, 'maintenance.json');
@@ -49,14 +50,7 @@ let observationBusy = false;
 const downloads = new Set();
 const iconPath = app.isPackaged ? path.join(process.resourcesPath, 'app.ico') : path.join(root, 'resources', 'app.ico');
 function sharedPaths() {
-  const values = [];
-  for (let index = 0; index < argv.length; index++) {
-    const value = argv[index];
-    if (['--state-dir', '--port', '--restore-window', '--self-test'].includes(value)) { index++; continue; }
-    if (value === '--share') { if (argv[index + 1]) values.push(path.resolve(argv[++index])); continue; }
-    if (!value.startsWith('--')) values.push(path.resolve(value));
-  }
-  return values.slice(0, 100);
+  return require('./share-paths.cjs').sharedPaths(argv, { packaged: app.isPackaged, projectRoot: root });
 }
 
 function readJson(file, fallback = null) {
@@ -76,7 +70,7 @@ function writeJson(file, value) {
 function reportError(error) {
   const message = error instanceof Error ? error.message : String(error);
   fs.appendFileSync(path.join(dataDirectory, 'electron-errors.log'), `${new Date().toISOString()} ${message}\n`);
-  if (!headless && !closing) dialog.showErrorBox('LanDrop', message);
+  if (!headless && !closing && !hiddenQa) dialog.showErrorBox('LanDrop', message);
 }
 
 function trusted(event) {
@@ -182,6 +176,7 @@ async function performExit({ maintenance = false, confirmed = false } = {}) {
     const current = !confirmed || maintenance ? await observation() : { busy: false, unsaved: false, healthy: true };
     if (maintenance && (current.busy || current.unsaved || !current.healthy && !current.serviceExited)) return false;
     if (!confirmed && (current.busy || current.unsaved)) {
+      if (hiddenQa) return false;
       const result = await dialog.showMessageBox(window, {
         type: 'question', title: '退出 LanDrop', buttons: ['继续使用', '退出应用'], defaultId: 0, cancelId: 0,
         message: current.unsaved ? '还有未应用的输入。' : '当前有正在进行的任务。',
@@ -268,7 +263,7 @@ async function desktopCall(message) {
 
 async function createTray() {
   try {
-    const image = nativeImage.createFromPath(iconPath);
+    const image = nativeImage.createFromPath(path.join(__dirname, 'tray.png'));
     if (image.isEmpty()) throw new Error('托盘图标资源缺失。');
     tray = new Tray(image);
     tray.setToolTip('LanDrop');
@@ -386,6 +381,7 @@ async function createWindow() {
   const targetView = ['shared', 'received', 'activity', 'settings'].includes(qa.view) ? `?view=${qa.view}` : '';
   // Register the real tray and window before the renderer requests its initial snapshot.
   await hostState();
+  require('./cinna-icon-theme.cjs').bindAppearance(window,()=>tray,nativeTheme,nativeImage,iconPath);
   await window.loadURL(service.base + '/desktop' + targetView);
   theme(status.theme);
   const restore = option('--restore-window', 'normal');
@@ -502,7 +498,7 @@ async function main() {
   ipcMain.handle('landrop:context', (event) => { if (!trusted(event)) throw new Error('不允许此页面访问桌面上下文。'); return { product: 'LanDrop', version, platform: 'electron' }; });
   ipcMain.on('landrop:renderer-state', (event, value) => { if (trusted(event)) { const validated = rendererState(value); if (validated) { lastRenderer = validated; if (validated.healthy) void writeQaObservation().catch(reportError); } } });
   nativeTheme.on('updated', () => { if (window) theme(themeMode); });
-  if (!headless) { await createTray(); await createWindow(); }
+  if (!headless) { if(!hiddenQa)await createTray(); await createWindow(); }
   else await hostState();
   await qaConnection();
   initialized = true;

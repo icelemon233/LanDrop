@@ -21,3 +21,5 @@ dist/
 installers/
 # Retired locally generated host component.
 resources/Cinna.TrayMenu.dll
+# Local application tests and synthetic user profiles
+.runtime/

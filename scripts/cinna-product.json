@@ -24,7 +24,12 @@
     "pnpm-lock.yaml",
     "tsconfig.json",
     "scripts/cinna-build-inputs.mjs",
-    "scripts/cinna-product.json"
+    "scripts/cinna-product.json",
+    "scripts/icon-set.json",
+    "scripts/cinna-icons.mjs",
+    "resources/app.ico",
+    "resources/icon-master.png",
+    "docs/assets/icon.png"
   ],
   "buildExcludes": [
     "landrop/web",
@@ -41,6 +46,9 @@
     "scripts/package.py",
     "scripts/source_manifest.py",
     "scripts/cinna-build-inputs.mjs",
-    "scripts/cinna-product.json"
+    "scripts/cinna-product.json",
+    "scripts/icon-set.json",
+    "scripts/cinna-icons.mjs",
+    "resources/app.ico"
   ]
 }

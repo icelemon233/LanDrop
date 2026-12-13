@@ -53,7 +53,7 @@ const variables = {
 const shellCss = ':root {' + Object.entries(variables).map(([key, value]) => `--${key}:${typeof value === 'number' ? `${value}px` : value};`).join('') + '}';
 writeFileSync('landrop/web/assets/theme.css', themeCss + '\n' + shellCss + '\n');
 copyFileSync('src/index.html', 'landrop/web/index.html');
-copyFileSync('src/style.css', 'landrop/web/assets/style.css');
+writeFileSync('landrop/web/assets/style.css', ['src/style.css','src/cinna/hub.css','src/cinna/transfer.css'].map(file=>readFileSync(file,'utf8')).join('\n'));
 cpSync('src/assets', 'landrop/web/assets', { recursive: true });
 const require = createRequire(import.meta.url);
 const lucideRoot = dirname(require.resolve('lucide-static/package.json'));

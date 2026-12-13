@@ -1,0 +1,358 @@
+/* Shared home surface. Window non-client areas keep their native geometry. */
+.cn-suite {
+  --cn-body: #31546a;
+  --cn-sub: #536d7d;
+  --cn-text: #142f44;
+  --cn-accent: #08708b;
+  --cn-base: #f4f8fb;
+  --cn-paper: #fff;
+  --cn-tint: #e1f2f8;
+  --cn-rule: #d9e4ec;
+  --cn-wash: #ddf3fb;
+  --cn-hit: #edf5f9;
+  --cn-soft: #f0f5f8;
+  --cn-mint: #087b65;
+  --cn-warm: #ae560e;
+  --cn-violet: #6959b6;
+  --cn-chrome: #fff;
+  --cn-shadow: 0 10px 25px -15px #0d354d1c, 0 1px 3px #12304706;
+  --cn-nums: "Segoe UI Variable Display", "Segoe UI", sans-serif;
+  color: var(--cn-text);
+  font-variant-numeric: tabular-nums;
+}
+.cn-suite[data-theme="dark"],
+[data-theme="dark"] .cn-suite {
+  --cn-body: #c6d9e7;
+  --cn-sub: #aec4d3;
+  --cn-text: #eff8ff;
+  --cn-accent: #83d8ef;
+  --cn-base: #101b25;
+  --cn-paper: #192936;
+  --cn-tint: #203e4c;
+  --cn-rule: #314554;
+  --cn-wash: #123749;
+  --cn-hit: #253e50;
+  --cn-soft: #203442;
+  --cn-mint: #6ce1c1;
+  --cn-warm: #ffbf85;
+  --cn-violet: #c6befe;
+  --cn-chrome: #142431;
+  --cn-shadow: 0 5px 18px #040b121a;
+  color-scheme: dark;
+}
+.cn-suite :where(.cn-link, .cn-back, .cn-switch button, .cn-plain, .cn-mode) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  border: none;
+  box-sizing: border-box;
+  margin: 0;
+  cursor: pointer;
+  line-height: 1.43;
+  -webkit-app-region: no-drag;
+}
+.cn-suite :is(.cn-link, .cn-back, .cn-switch button, .cn-plain, .cn-mode):focus-visible {
+  outline: 3px solid var(--cn-accent);
+  outline-offset: 2px;
+  z-index: 2;
+}
+.cn-suite :is(.cn-back, .cn-plain) {
+  flex: none;
+  min-height: 34px;
+  padding: 5px 11px;
+  font-size: 14px;
+  color: var(--cn-body);
+  border-radius: 10px;
+}
+.cn-suite :is(.cn-back, .cn-plain):hover:not(:disabled) {
+  background: var(--cn-hit);
+  color: var(--cn-accent);
+}
+.cn-suite :is(.cn-back, .cn-plain) svg {
+  height: 17px;
+  width: 17px;
+}
+.cn-suite :is(.cn-plain, .cn-back, .cn-mode, .cn-switch button):disabled {
+  opacity: 0.53;
+  cursor: default;
+}
+.cn-hub {
+  container-type: size;
+  position: relative;
+  height: 100%;
+  min-height: 465px;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  overflow: visible;
+  background:
+    radial-gradient(ellipse at 79% 34%, var(--cn-wash), transparent 62%),
+    linear-gradient(125deg, var(--cn-paper), var(--cn-base));
+  isolation: isolate;
+}
+.cn-focus {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(15px, 3.7cqw, 62px);
+  padding: clamp(12px, 2cqh, 24px) clamp(26px, 4.1cqw, 70px) clamp(12px, 2.4cqh, 30px);
+  align-items: center;
+}
+.cn-summary {
+  min-width: 0;
+  position: relative;
+  padding-left: clamp(6px, 2.45cqw, 39px);
+  color: var(--cn-text);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.cn-illustration {
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  align-self: stretch;
+  place-items: center;
+  position: relative;
+}
+.cn-illustration > img {
+  width: min(91cqw, 91cqh);
+  height: auto;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.cn-summary h1 {
+  font-size: clamp(21px, 2.04cqw, 30px);
+  line-height: 1.4;
+  font-weight: 600;
+  margin: 0;
+  color: var(--cn-text);
+}
+.cn-value {
+  display: flex;
+  align-items: baseline;
+  gap: clamp(8px, 1.4cqw, 23px);
+  font: 610 clamp(65px, min(9.75cqw, 15.2cqh), 148px) / 1.14 var(--cn-nums);
+  letter-spacing: -0.05em;
+  margin: clamp(5px, 1.2cqh, 15px) 0 clamp(13px, 2.3cqh, 22px);
+  font-variant-numeric: tabular-nums;
+  color: var(--cn-text);
+}
+.cn-value small {
+  font-size: 0.252em;
+  font-weight: 500;
+  color: var(--cn-sub);
+  letter-spacing: normal;
+}
+.cn-links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 1.7cqw, 26px);
+  padding: 0 clamp(26px, 4.1cqw, 70px) clamp(21px, 4.3cqh, 46px);
+}
+.cn-suite .cn-link {
+  --hue: var(--cn-accent);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: clamp(10px, 1.9cqh, 20px);
+  border: 1px solid var(--cn-rule);
+  border-radius: clamp(17px, 2cqw, 26px);
+  background: color-mix(in srgb, var(--cn-paper) 94%, transparent);
+  padding: clamp(17px, min(2.1cqw, 3.35cqh), 29px);
+  text-align: left;
+  box-shadow: var(--cn-shadow);
+  position: relative;
+  justify-content: space-between;
+}
+.cn-suite .cn-link:hover {
+  background: var(--cn-paper);
+  border-color: color-mix(in srgb, var(--hue) 55%, var(--cn-rule));
+  box-shadow: 0 10px 29px -12px #12395a24;
+}
+.cn-suite .cn-link:active {
+  background: var(--cn-hit);
+}
+.cn-suite .cn-link[data-tone="warm"] {
+  --hue: var(--cn-warm);
+}
+.cn-suite .cn-link[data-tone="violet"] {
+  --hue: var(--cn-violet);
+}
+.cn-suite .cn-link[data-tone="mint"] {
+  --hue: var(--cn-mint);
+}
+.cn-link-label,
+.cn-link-content,
+.cn-symbol,
+.cn-reading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.cn-link-label {
+  font-size: clamp(14px, 1.28cqw, 18px);
+  font-weight: 570;
+  line-height: 1.5;
+}
+.cn-symbol {
+  width: 32px;
+  height: 32px;
+  justify-content: center;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--hue) 11%, var(--cn-paper));
+  color: var(--hue);
+}
+.cn-link-label .cn-symbol svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.8;
+}
+.cn-link-label svg.cn-go {
+  color: var(--cn-sub);
+  margin-left: auto;
+  width: 16px;
+  height: 16px;
+}
+.cn-link-content {
+  justify-content: space-between;
+}
+.cn-reading {
+  gap: 5px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  font: 590 clamp(29px, 3.2cqw, 50px) / 1.23 var(--cn-nums);
+  letter-spacing: -0.025em;
+}
+.cn-reading small {
+  font:
+    470 clamp(13px, 1.18cqw, 16px) / 1.5 "Segoe UI",
+    "Microsoft YaHei UI",
+    sans-serif;
+  letter-spacing: 0;
+  color: var(--cn-sub);
+}
+.cn-suite .cn-link-content > svg:not(.cn-go) {
+  color: var(--hue);
+  max-width: 41%;
+  width: 119px;
+  height: 44px;
+  flex-shrink: 1;
+  overflow: visible;
+}
+.cn-switch {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 13px;
+  background: var(--cn-soft);
+  border: 1px solid var(--cn-rule);
+  align-items: center;
+  width: fit-content;
+  min-width: 0;
+}
+.cn-suite .cn-switch button {
+  padding: 6px 14px;
+  color: var(--cn-sub);
+  min-height: 32px;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 9px;
+  justify-content: center;
+}
+.cn-suite .cn-switch button:hover:not(:disabled) {
+  color: var(--cn-text);
+}
+.cn-suite .cn-switch button[aria-pressed="true"] {
+  color: var(--cn-accent);
+  background: var(--cn-paper);
+  box-shadow:
+    0 1px 3px #0d294e24,
+    0 0 0 1px #56657910;
+  font-weight: 600;
+}
+@container (max-width: 970px) {
+  .cn-summary {
+    padding-left: 8px;
+  }
+  .cn-focus {
+    gap: 2cqw;
+    grid-template-columns: 1.05fr 1fr;
+  }
+  .cn-suite .cn-link-content > svg:not(.cn-go) {
+    max-width: 33%;
+  }
+}
+@container (max-width: 795px) {
+  .cn-focus {
+    padding-inline: 21px;
+    grid-template-columns: 1.14fr 1fr;
+  }
+  .cn-summary {
+    padding-left: 0;
+  }
+  .cn-links {
+    padding-inline: 19px;
+    gap: 9px;
+  }
+  .cn-suite .cn-link {
+    padding: 14px;
+  }
+  .cn-suite .cn-link-content > svg:not(.cn-go) {
+    display: none;
+  }
+}
+@media (max-width: 690px) {
+  .cn-hub {
+    height: auto;
+    display: flex;
+    container-type: inline-size;
+    flex-direction: column;
+    min-height: 100%;
+  }
+  .cn-focus {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 23px 20px;
+    gap: 19px;
+  }
+  .cn-illustration {
+    min-height: 230px;
+    order: -1;
+  }
+  .cn-links {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cn-suite .cn-link-content > svg:not(.cn-go) {
+    display: block;
+  }
+  .cn-value {
+    font-size: 65px;
+  }
+  .cn-summary {
+    width: 100%;
+    max-width: 470px;
+    margin: auto;
+  }
+  .cn-suite .cn-link {
+    flex-direction: row;
+    align-items: center;
+  }
+  .cn-link .cn-suite .cn-link-content > svg:not(.cn-go) {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  .cn-suite :is(.cn-link, .cn-switch button, .cn-mode) {
+    border: 1px solid ButtonText;
+  }
+  .cn-suite button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+  }
+}

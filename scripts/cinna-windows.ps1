@@ -43,7 +43,11 @@ function Get-CinnaInstallation([string]$Root) {
           if($info.ProductName -ne $product.Name -or $info.CompanyName -ne 'Cinna'){throw 'Registered executable identity differs from this Cinna product.'}
           $version=([version]($info.FileVersion.Trim().Split('+')[0])).ToString(3)
           $shortcuts=@{desktop=$record.GetValue('CinnaDesktopShortcut',$null);startMenu=$record.GetValue('CinnaStartMenuShortcut',$null)}
-          $found+= [ordered]@{product=$product.Name;directory=$directory;executable=$executable;version=$version;registeredVersion=[string]$record.GetValue('DisplayVersion');scope=if($hive -eq [Microsoft.Win32.RegistryHive]::CurrentUser){'current-user'}else{'all-users'};key=$key;shortcuts=$shortcuts}
+          $helpers=@()
+          if($product.PSObject.Properties['BackgroundExecutables']){
+            $helpers=@($product.BackgroundExecutables | ForEach-Object { [IO.Path]::GetFileName($_) })
+          }
+          $found+= [ordered]@{product=$product.Name;helpers=$helpers;directory=$directory;executable=$executable;version=$version;registeredVersion=[string]$record.GetValue('DisplayVersion');scope=if($hive -eq [Microsoft.Win32.RegistryHive]::CurrentUser){'current-user'}else{'all-users'};key=$key;shortcuts=$shortcuts}
           break
         } finally {$record.Dispose()}
       }
@@ -81,7 +85,8 @@ namespace CinnaDelivery {
 }
 function Get-CinnaProcesses($Installation,[switch]$IncludeQa) {
   $names=@([IO.Path]::GetFileName($Installation.executable),($Installation.product+'.Worker.exe'),($Installation.product+'.Native.exe'))
-  $filter=($names|ForEach-Object {if($_ -notmatch '^[A-Za-z0-9.]+\.exe$'){throw 'Invalid executable name'};"Name = '$_'"}) -join ' OR '
+  if($Installation.Contains('helpers')){$names+=@($Installation.helpers)}
+  $filter=($names|Sort-Object -Unique|ForEach-Object {if($_ -notmatch '^[\p{L}\p{Nd}._ -]+\.exe$'){throw 'Invalid executable name'};"Name = '$_'"}) -join ' OR '
   $items=@(Get-CimInstance Win32_Process -Filter $filter)
   $result=@()
   foreach($item in $items){

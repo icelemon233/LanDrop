@@ -517,3 +517,5 @@ body:has(.role-phone) .select-option { min-height:44px; font-size:16px; }
  .role-phone .transfer-heading .text-button {padding-inline:3px;}
  .role-phone .tab {padding-inline:10px;}
 }
+
+:root[data-theme=dark] img.brand-day,:root:not([data-theme=dark]) img.brand-night{display:none}

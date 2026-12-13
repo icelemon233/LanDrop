@@ -3,7 +3,8 @@ import { SessionController } from './session.js';
 import { UploadQueue } from './features/uploads.js';
 import { Preferences } from './ui/preferences.js';
 import { Dialogs } from './ui/dialog.js';
-import { View, type ViewName } from './ui/view.js';
+import { View } from './ui/view.js';
+import { homeTarget, resolveView, type ViewName } from './ui/navigation.js';
 import { element, escape as e, copy } from './ui/dom.js';
 import { icon } from './icons.js';
 import { trackInputModality } from './ui/focus.js';
@@ -13,7 +14,7 @@ const disposeFocus = trackInputModality();
 if (document.body.dataset.desktopHost === 'electron') {
   const titlebar = document.createElement('header');
   titlebar.className = 'desktop-titlebar';
-  titlebar.innerHTML = '<img src="/assets/cinna-icon.png" alt="" /><span>LanDrop</span>';
+  titlebar.innerHTML = '<img class="brand-day" src="/assets/favicon-32.png" srcset="/assets/favicon-32.png 1x, /assets/cinna-icon.png 2x" alt="" /><img class="brand-night" src="/assets/favicon-dark-32.png" srcset="/assets/favicon-dark-32.png 1x, /assets/cinna-icon-dark.png 2x" alt="" /><span>LanDrop</span>';
   document.body.prepend(titlebar);
 }
 
@@ -83,9 +84,12 @@ function render(): void {
   if (state) {
     if(revoked){ uploads=newQueue(); revoked=false; }
     const anchor=element('#drop-zone');
-    if (anchor.nextElementSibling !== transferPanel) anchor.after(transferPanel);
+    if(view.view==='home' && state.role==='admin'){
+      const slot=element('#home-transfers');
+      if(transferPanel.parentElement!==slot)slot.append(transferPanel);
+    }else if (anchor.nextElementSibling !== transferPanel) anchor.after(transferPanel);
   }
-  transferPanel.hidden=!state || view.view==='settings';
+  transferPanel.hidden=!state || view.view==='settings' || view.view==='devices';
   selects.refresh();
   if (
     state?.desktop &&
@@ -124,11 +128,15 @@ function connected(): void {
   if (session.connection.phase !== 'connected')
     throw new ApiError('连接尚未恢复，请检查电脑程序和 Wi-Fi。', 0);
 }
+let homeOrigin: ViewName = 'home';
 function route(): void {
   const previous=view.view;
   view.pairing=false;
   const value = new URLSearchParams(location.search).get('view');
-  view.view = value === 'received' || value === 'activity' || value === 'settings' ? value : 'shared';
+  const admin = session.connection.snapshot?.role === 'admin';
+  view.view = resolveView(value, admin);
+  // Record every departure, including Enter on a card that already has focus.
+  if (admin && previous === 'home' && view.view !== 'home') homeOrigin = view.view;
   view.query = '';
   view.filter = 'all';
   const search = document.querySelector<HTMLInputElement>('#search-input');
@@ -137,6 +145,10 @@ function route(): void {
   const grid=document.querySelector<HTMLElement>('#content-grid');
   if (!grid) return;
   grid.scrollTop=0;
+  if (admin && view.view === 'home' && previous !== 'home') {
+    const target = document.querySelector<HTMLElement>(homeTarget(homeOrigin));
+    (target ?? element('#welcome')).focus({ preventScroll: true });
+  }
   if (session.connection.snapshot?.role==='phone') {
     window.scrollTo(0,0);
     if(previous==='settings' && view.view==='shared') document.querySelector<HTMLElement>('.phone-settings')?.focus({preventScroll:true});
@@ -144,19 +156,18 @@ function route(): void {
 }
 function chooseView(next: string | undefined): void {
   if (
-    !['shared', 'received', 'activity', 'settings'].includes(next ?? '') ||
-    (session.connection.snapshot?.role !== 'admin' && next !== 'settings' && next !== 'shared')
+    next !== resolveView(next, session.connection.snapshot?.role === 'admin')
   )
     return;
   const returnFromSettings=session.connection.snapshot?.role==='phone' && view.view==='settings' && next==='shared';
   const url = new URL(location.href);
-  if (next === 'shared') url.searchParams.delete('view');
+  if (next === 'home'|| (next==='shared'&&session.connection.snapshot?.role==='phone')) url.searchParams.delete('view');
   else url.searchParams.set('view', next!);
   if (location.pathname + location.search !== url.pathname + url.search)
     history.pushState(null, '', url.pathname + url.search);
-  view.closeDrawer();
+
   route();
-  if (returnFromSettings) return;
+  if (returnFromSettings || next === 'home') return;
   const heading = element(
     session.connection.snapshot?.role === 'phone' ? '#mobile-page-title' : '#page-title',
   );
@@ -191,7 +202,7 @@ async function start(): Promise<void> {
 function help(): void {
   dialogs.open(
     '使用帮助',
-    `<div class="help-content"><h3>电脑发送到手机</h3><p>添加文件，或选择项目的安装包输出文件夹。手机扫描二维码，在浏览器中打开链接后下载。APK 下载后可在文件管理器中打开安装；AAB 不能直接安装。</p><h3>手机发送到电脑</h3><p>选择「发送文件到电脑」。看到「已保存到电脑」后，在电脑的「收到的文件」中查看。单个上传文件最大 8&nbsp;GB，同名文件会自动另存。</p><h3>扫码打不开</h3><ol><li>手机和电脑连接同一个 Wi-Fi；电脑用网线连接同一台路由器也可以。</li><li>在系统浏览器中打开链接。微信中可通过菜单选择「在浏览器打开」。</li><li>检查 Windows 防火墙是否允许 LanDrop 通过你信任的专用网络。</li><li>检查 VPN、访客 Wi-Fi 和路由器的设备隔离。有多个网卡时可切换二维码下面的地址。</li></ol><h3>保存与退出</h3><p>最小化后保留在任务栏。关闭窗口默认进入托盘，连接和传输继续，可在设置中改为退出应用。托盘菜单可以重新打开或退出；托盘不可用时会保留在任务栏。选择「退出应用」会停止连接。关闭手机网页不会退出电脑端。移除共享不会删除原文件；拖入的文件会复制到电脑的待发送目录。</p><p class="help-note">传输使用局域网 HTTP，适合信任的家庭或开发网络。二维码包含临时连接凭据，需要撤销访问时选择「重置连接」。</p></div><div class="dialog-actions"><button class="button primary" data-action="close-dialog">关闭帮助</button></div>`,
+    `<div class="help-content"><h3>电脑发送到手机</h3><p>添加文件，或选择项目的安装包输出文件夹。手机扫描二维码，在浏览器中打开链接后下载。APK 下载后可在文件管理器中打开安装；AAB 不能直接安装。</p><h3>手机发送到电脑</h3><p>选择「发送文件到电脑」。看到「已保存到电脑」后，在电脑的「收到的文件」中查看。单个上传文件最大 8&nbsp;GB，同名文件会自动另存。</p><h3>扫码打不开</h3><ol><li>手机和电脑连接同一个 Wi-Fi；电脑用网线连接同一台路由器也可以。</li><li>在系统浏览器中打开链接。微信中可通过菜单选择「在浏览器打开」。</li><li>检查 Windows 防火墙是否允许 LanDrop 通过你信任的专用网络。</li><li>检查 VPN、访客 Wi-Fi 和路由器的设备隔离。有多个网卡时可切换二维码下面的地址。</li></ol><h3>保存与退出</h3><p>最小化后保留在任务栏。关闭窗口默认进入托盘，连接和传输继续，可在设置中改为「关闭时退出」。托盘菜单可以重新打开或退出；托盘不可用时会保留在任务栏。选择「立即退出」会停止连接。关闭手机网页不会退出电脑端。移除共享不会删除原文件；拖入的文件会复制到电脑的待发送目录。</p><p class="help-note">传输使用局域网 HTTP，适合信任的家庭或开发网络。二维码包含临时连接凭据，需要撤销访问时选择「重置连接」。</p></div><div class="dialog-actions"><button class="button primary" data-action="close-dialog">关闭帮助</button></div>`,
   );
 }
 function folderDialog(): void {
@@ -228,23 +239,37 @@ async function action(button: HTMLElement): Promise<void> {
   }
   if (name === 'confirm-dialog') return dialogs.accept();
   if (name === 'help') return help();
-  if (name === 'toggle-sidebar') {
-    view.toggleDrawer();
-    return;
-  }
-  if (name === 'close-sidebar') {
-    view.closeDrawer();
-    return;
-  }
-  if (name === 'toggle-pin') {
-    view.togglePin();
-    return;
-  }
   if (name === 'toggle-pair') {
     view.pairing=!view.pairing;
     render();
     element('#content-grid').scrollTop=0;
     element('#pair-toggle').focus({preventScroll:true});
+    return;
+  }
+  if (name === 'theme') {
+    preferences.setTheme(button.dataset.choice??'auto');
+    return;
+  }
+  if (name==='set-close') {
+    const value=button.dataset.choice;
+    if((value!=='exit'&&value!=='tray')||preferenceWrites||session.connection.snapshot?.role!=='admin'||!session.connection.snapshot.desktop) return;
+    if(value===session.connection.snapshot.desktop.closeBehavior)return;
+    const controls=element<HTMLFieldSetElement>('#close-behavior');
+    const feedback=element('#window-feedback');
+    preferenceWrites++;controls.disabled=true;reportDesktopState();
+    feedback.textContent='正在保存…';feedback.classList.remove('error-text');
+    try {
+      connected();
+      await request('/api/admin/window-close-behavior',{behavior:value});
+      await session.invalidate();
+      feedback.textContent='关闭方式已保存。';
+    } catch(error) {
+      feedback.textContent=error instanceof Error?error.message:'保存失败，请重试。';
+      feedback.classList.add('error-text');
+    } finally {
+      preferenceWrites--;controls.disabled=false;reportDesktopState();
+      if(button.isConnected)button.focus({preventScroll:true});
+    }
     return;
   }
   if (name === 'privacy') {
@@ -485,31 +510,6 @@ document.addEventListener('submit', (event) => {
   });
 });
 async function changeSelect(input: HTMLSelectElement, value: string): Promise<void> {
-  if (input.name === 'theme') {
-    preferences.setTheme(value);
-    return;
-  }
-  if (input.id === 'close-behavior') {
-    preferenceWrites++;
-    const feedback = element('#window-feedback');
-    input.disabled = true;
-    selects.refresh();
-    feedback.textContent = '正在保存…';
-    feedback.classList.remove('error-text');
-    try {
-      await request('/api/admin/window-close-behavior', { behavior: value });
-      await session.invalidate();
-      feedback.textContent = '关闭方式已保存。';
-    } catch (error) {
-      feedback.textContent = error instanceof Error ? error.message : '保存失败，请重试。';
-      feedback.classList.add('error-text');
-      input.value = session.connection.snapshot?.desktop?.closeBehavior ?? 'tray';
-    } finally {
-      preferenceWrites--;
-      input.disabled = false;
-      selects.refresh();
-    }
-  }
   if (input.id === 'address-select')
     await run('address', async () => {
       await request('/api/admin/address', { address: value });
@@ -537,7 +537,7 @@ document.addEventListener('dragenter', (event) => {
   if (event.dataTransfer?.types.includes('Files')) {
     event.preventDefault();
     dragDepth++;
-    document.querySelector('#drop-zone')?.classList.add('drag-over');
+    document.querySelector('#drop-zone')?.classList.add('drag-over');document.querySelector('#transfer-home')?.classList.add('drag-over');
   }
 });
 document.addEventListener('dragover', (event) => {
@@ -545,15 +545,15 @@ document.addEventListener('dragover', (event) => {
 });
 document.addEventListener('dragleave', () => {
   dragDepth = Math.max(0, dragDepth - 1);
-  if (dragDepth === 0) document.querySelector('#drop-zone')?.classList.remove('drag-over');
+  if (dragDepth === 0) document.querySelector('#drop-zone')?.classList.remove('drag-over');if(!dragDepth)document.querySelector('#transfer-home')?.classList.remove('drag-over');
 });
 document.addEventListener('drop', (event) => {
   event.preventDefault();
   dragDepth = 0;
-  document.querySelector('#drop-zone')?.classList.remove('drag-over');
+  document.querySelector('#drop-zone')?.classList.remove('drag-over');if(!dragDepth)document.querySelector('#transfer-home')?.classList.remove('drag-over');
   try {
     connected();
-    if (view.view !== 'shared') {
+    if (view.view !== 'shared' && view.view !== 'home') {
       toast('请切换到发送文件页面后再拖入文件。', true);
       return;
     }
@@ -580,6 +580,8 @@ document.addEventListener('keydown', event=>{
     view.pairing=false;render();
     element('#content-grid').scrollTop=0;
     element('#pair-toggle').focus({preventScroll:true});
+  } else if (session.connection.snapshot?.role==='admin'&&view.view!=='home'&&!(event.target instanceof Element && event.target.closest('input,textarea,[contenteditable]'))) {
+    event.preventDefault();chooseView('home');
   } else if (session.connection.snapshot?.role==='phone' && view.view==='settings') {
     event.preventDefault();
     chooseView('shared');
@@ -598,7 +600,7 @@ window.addEventListener('pagehide', () => {
   uploads.dispose();
   session.stop();
   preferences.dispose();
-  view.dispose();
+
   selects.dispose();
   disposeFocus();
 });

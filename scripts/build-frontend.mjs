@@ -1,3 +1,4 @@
+import {prepareIcons} from './cinna-icons.mjs';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import fs from 'node:fs/promises';
@@ -12,6 +13,7 @@ if (metadata.version !== version) {
   metadata.version = version;
   await fs.writeFile(packageFile, JSON.stringify(metadata, null, 2) + '\n');
 }
+prepareIcons();
 const before=await productInputs(root,'frontend');
 for(const script of [path.join(root,'scripts/clean.mjs'),require.resolve('typescript/bin/tsc'),path.join(root,'scripts/build.mjs')]) {
   const result=spawnSync(process.execPath,[script],{cwd:root,stdio:'inherit',windowsHide:true});

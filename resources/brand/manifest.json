@@ -1,19 +1,63 @@
 {
-  "brandVersion": "2026-10-17.LanDrop.1",
+  "brandVersion": "CinnaAssets.1.2.0",
   "series": "Cinna",
   "projectName": "LanDrop",
   "developer": "Cinna",
-  "sourceSha256": "6cead5c176ef12cb4a25316465ab69e7a81b3d87cd8a7a10ce983e41be2ffa54",
+  "sourceSha256": "1944f9db12ebb80eeab8b7e5a66f16b940fc4a2d661de95294f8c05bde90c54c",
+  "icons": {
+    "app": "LanDrop",
+    "version": "1.2.0",
+    "edition": "05",
+    "files": {
+      "app.ico": "5532dddcc90c925c2dcc0ad6d95b4559546e3039303b6e6e3f0e0ae0cafe5902",
+      "1024.png": "1944f9db12ebb80eeab8b7e5a66f16b940fc4a2d661de95294f8c05bde90c54c",
+      "180.png": "49f95e66fdcac742e280812ebcf74ed182ef0032c3c87e99e3bcc32cc7822f2f",
+      "512.png": "c3f9ee0cf03c9c4d160c32990936f0a8ca25abe63be21f14c3837777706d960a",
+      "16.png": "a0ddce7288ea32ba5c2c07c7da48a3fe607539062c0b77f47f12c18254920d58",
+      "20.png": "7ee86822e0340546f18c6f34c9239dbf823f19c1fdbd7ee11651ee49a1f3e3d2",
+      "24.png": "58853f880b094ecf7ef8d99537d439683720b13c8c15b58e09d90b053f6e6239",
+      "32.png": "86ad9e91ec56db2d793034f03b29ed01aab3ee19f4d9af1dd841cf76351cd35f",
+      "40.png": "37fe54611902d754132cf07ada973322d5d5fbc5129f6517e8d9794fb2678dc3",
+      "48.png": "35cc035f0aa685f24f2155216c85120b41342fad7731f1c31a47e1d44216f186",
+      "64.png": "ec8995ee71f3bbb70e740052e65fb08cdb6666141627b7352b302967e56af44f",
+      "96.png": "22dfde06c82128e953b9d84234c91d6dd4a8de3160f25737bc94eaa896e3408b",
+      "128.png": "e274ffaa3ed381c378400cb9446a094f499fe857fbaad1ce458ea0d0b51c692f",
+      "256.png": "bf039d9eb7bad79f3bf79f9bb9a2732fbd612f1c768f0a91ddbba716dc59a0e8"
+    },
+    "dark": {
+      "app": "LanDrop",
+      "version": "1.2.0",
+      "edition": "08",
+      "files": {
+        "app.ico": "c6cf89bae8df793c8bb2d5fdacc8755862ac8c746316a54bf71c92ef33595194",
+        "16.png": "d73b550523c8c9f453fd0c502b71683f3e688fbe265dfb1984c04a4e40e095fb",
+        "20.png": "82b5b89a12f88f9dff470df8372ab5d0d860700e7862b17089bca76d086ca57a",
+        "24.png": "cba7bf7231fef147d98124693343dbff905f50787c3ec32f4d9edd16613e15cc",
+        "32.png": "5c244e1257534f1b73211db865604f6a0b87bc6d85fea7275978e570c9a44e54",
+        "40.png": "b5c2863e55bc6bcdc7896dcd0de3d24aa43abc6f87c4fab84802e9ebbc51546f",
+        "48.png": "0aff43c91f775718e287f382201eb1facb19b474a5ff9fce91c2d2ad21bb90a0",
+        "64.png": "90cf9e1679b937f30b0fefb8af4086b6b2f72aa57f4223bfd6124de729ee7d9b",
+        "96.png": "2d883ae9fa44e34b2990630903285529ff1e476c89ace96582073a4397283256",
+        "128.png": "977131316526f81ba035c42d65d482f1a3ded4e780c8923ca8cb6c807884af25",
+        "256.png": "6d6996595f91e3ef8f366c7233c3f7c2d2b545313c0d5205ffcf5a675edd74f3"
+      }
+    }
+  },
   "files": {
-    "resources/app.ico": "f3f871775fab6365e2bd7e45649b409c76d7d604c54fb56ea8f35bb190bb29a3",
-    "resources/icon-master.png": "ed1998b8efad5c2c220fa899a5de45c6f57a939f822ac5f8bf9efc442fbc558e",
-    "resources/installer-sidebar.bmp": "c19065acded1411bebc79563ed10d446c70b251634a3bba5eeb203aac52ae92c",
-    "resources/installer-header.bmp": "60e59a4909bcee6fba86b5cafd5478f073ee9a94b06ecf6d616860526e6ce9c1",
-    "docs/assets/icon.png": "29ab8b5e83e2528d292867b4e4c177974c122e5e78f89b905a59865f9327b899",
-    "src/assets/cinna-icon.png": "78e786ceb8ddedc175f0dded717ea9223e44394baac2a5378bef78481eaa5be8",
-    "src/assets/apple-touch-icon.png": "f5b48aeb7a73f6c871e9a9b8246a3fb03fdabe2ee22da7bb207b03fe81b44efa",
-    "src/assets/favicon-16.png": "cbf4766f99b954fd2cdcc14f2ae18db05922920e2b9a52b7ee3de1ccaa5bf089",
-    "src/assets/favicon-32.png": "8ed1a7e36533846ad3fec32d29195770bf1f5ab2655ce640dd6151f0f0eaf172",
-    "src/assets/favicon-48.png": "28156efed77dac89cce26fb8a11d78404151c027b5ce187a5e836120bd3f9574"
+    "resources/app.ico": "5532dddcc90c925c2dcc0ad6d95b4559546e3039303b6e6e3f0e0ae0cafe5902",
+    "resources/icon-master.png": "1944f9db12ebb80eeab8b7e5a66f16b940fc4a2d661de95294f8c05bde90c54c",
+    "docs/assets/icon.png": "c3f9ee0cf03c9c4d160c32990936f0a8ca25abe63be21f14c3837777706d960a",
+    "src/assets/cinna-icon.png": "bf039d9eb7bad79f3bf79f9bb9a2732fbd612f1c768f0a91ddbba716dc59a0e8",
+    "src/assets/apple-touch-icon.png": "49f95e66fdcac742e280812ebcf74ed182ef0032c3c87e99e3bcc32cc7822f2f",
+    "desktop/tray.png": "86ad9e91ec56db2d793034f03b29ed01aab3ee19f4d9af1dd841cf76351cd35f",
+    "desktop/app-dark.ico": "c6cf89bae8df793c8bb2d5fdacc8755862ac8c746316a54bf71c92ef33595194",
+    "desktop/tray-dark.png": "5c244e1257534f1b73211db865604f6a0b87bc6d85fea7275978e570c9a44e54",
+    "src/assets/cinna-icon-dark.png": "6d6996595f91e3ef8f366c7233c3f7c2d2b545313c0d5205ffcf5a675edd74f3",
+    "src/assets/favicon-dark-16.png": "d73b550523c8c9f453fd0c502b71683f3e688fbe265dfb1984c04a4e40e095fb",
+    "src/assets/favicon-dark-32.png": "5c244e1257534f1b73211db865604f6a0b87bc6d85fea7275978e570c9a44e54",
+    "src/assets/favicon-dark-48.png": "0aff43c91f775718e287f382201eb1facb19b474a5ff9fce91c2d2ad21bb90a0",
+    "src/assets/favicon-16.png": "a0ddce7288ea32ba5c2c07c7da48a3fe607539062c0b77f47f12c18254920d58",
+    "src/assets/favicon-32.png": "86ad9e91ec56db2d793034f03b29ed01aab3ee19f4d9af1dd841cf76351cd35f",
+    "src/assets/favicon-48.png": "35cc035f0aa685f24f2155216c85120b41342fad7731f1c31a47e1d44216f186"
   }
 }

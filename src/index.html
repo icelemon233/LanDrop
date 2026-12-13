@@ -7,9 +7,12 @@
     <meta name="description" content="LanDrop，在同一个 Wi-Fi 下扫码连接电脑和手机，直接传送安装包与文件。" />
     <meta name="author" content="Cinna" />
     <title>LanDrop</title>
-    <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16.png" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png" />
-    <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16.png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-dark-16.png" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-dark-32.png" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-dark-48.png" media="(prefers-color-scheme: dark)" />
     <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png" />
     <script src="/assets/appearance.js"></script>
     <link rel="stylesheet" href="/assets/theme.css" />
@@ -17,7 +20,7 @@
     <script type="module" src="/assets/app.js"></script>
   </head>
   <body>
-    <div id="app"><div class="boot" role="status"><img src="/assets/cinna-icon.png" alt="" width="56" height="56" /><p>正在打开 LanDrop…</p></div></div>
+    <div id="app"><div class="boot" role="status"><img class="brand-day" src="/assets/cinna-icon.png" alt="" width="56" height="56" /><img class="brand-night" src="/assets/cinna-icon-dark.png" alt="" width="56" height="56" /><p>正在打开 LanDrop…</p></div></div>
     <noscript>请在浏览器中启用 JavaScript 后使用 LanDrop。</noscript>
     <div id="transfers" class="transfers" hidden aria-live="polite"></div>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>

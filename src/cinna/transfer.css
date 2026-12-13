@@ -1,0 +1,152 @@
+body[data-desktop-host=electron] .desktop-titlebar{font-weight:610;font-size:15px;background:var(--panel)}
+.app-shell.role-admin.cn-suite{grid-template-columns:minmax(0,1fr);background:var(--cn-base);--cn-wash:#d7f5ed;--drop-main:#067a67}
+[data-theme="dark"] .app-shell.role-admin.cn-suite{--cn-wash:#113c3b;--drop-main:#65dfc3}
+.role-admin .workspace{min-height:0;display:flex;flex-direction:column;overflow-y:auto}
+.role-admin .topbar{background:var(--cn-chrome);color:var(--cn-text);flex:none;min-height:50px;font-size:14px}
+.role-admin .topbar .cn-back{padding-left:1px}
+.role-admin .topbar .cn-back:after{content:"";width:1px;height:19px;margin-left:10px;background:var(--cn-rule)}
+.role-admin .topbar .top-actions{gap:9px}
+.role-admin .toolbar-title{font-size:19px;line-height:1.4;font-weight:630}
+.role-admin .workspace.on-home .toolbar-title,.role-admin .workspace.on-home .workspace-footer{display:none}
+.role-admin .workspace.on-home .topbar{justify-content:flex-end;background:var(--cn-base);border-bottom:0}
+.role-admin .workspace.on-home .top-actions{width:100%}
+.role-admin .workspace.on-home .connection-status{margin-right:auto}
+.role-admin .workspace.on-home .topbar .toolbar-leading{display:none}
+.role-admin .connection-status{color:var(--cn-sub);font-size:14px}
+.role-admin .connection-status i{height:7px;width:7px}
+.role-admin .workspace .cn-hub{flex:1;width:100%;min-height:491px;background:radial-gradient(ellipse at 79% 46%,var(--cn-wash),transparent 58%),linear-gradient(to bottom,var(--cn-base),var(--cn-paper) 48%,var(--cn-base))}
+#transfer-home.drag-over{outline:3px dashed var(--drop-main);outline-offset:-10px;border-radius:29px}
+#transfer-home .cn-summary{display:flex;flex-direction:column;justify-content:center;gap:14px}
+#transfer-home .machine,#transfer-home .drop-actions,#transfer-home .drop-extras{display:flex;align-items:center;gap:12px}
+#transfer-home .machine{font-size:16px;color:var(--cn-sub);min-width:0}
+.machine span{max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.machine svg{flex-shrink:0}
+#transfer-home h1{font-size:clamp(34px,4.3cqw,62px);line-height:1.18;margin:0;color:var(--cn-text);font-weight:640;letter-spacing:-1px}
+#transfer-home .home-status{color:var(--cn-sub);font-size:clamp(14px,1.34cqw,17px)}
+#transfer-home .drop-actions{margin-top:clamp(10px,2.6cqh,26px);flex-wrap:wrap}
+#transfer-home .drop-actions button{font-size:15px;font-weight:550;min-height:53px;border-radius:16px;min-width:147px;padding:9px 14px;justify-content:center;background:var(--cn-paper);color:var(--cn-body);border:1px solid var(--cn-rule);box-shadow:0 2px 5px #113a4a10}
+#transfer-home .drop-actions button:hover{background:var(--cn-hit)}
+#transfer-home .drop-actions .send-start{flex:1;max-width:237px;background:linear-gradient(#0c856f,#036a5c);border-color:#087364;box-shadow:inset 0 1px 1px #fffb,0 2px 3px #065d4c43,0 6px 18px -7px #1284727a;color:white}
+#transfer-home .drop-actions .send-start:hover{background:linear-gradient(#057464,#03574c)}
+#transfer-home .drop-extras{margin-left:-9px;gap:12px}
+#transfer-home .drop-extras button{color:var(--cn-sub)}
+#transfer-home .cn-links .cn-link{height:auto;min-height:0}
+#transfer-home .cn-illustration{height:auto;display:grid;place-items:center}
+#home-pair>.pair-card{background:color-mix(in srgb,var(--cn-paper) 92%,transparent);border:1px solid var(--cn-rule);width:clamp(291px,83cqw,367px);max-width:100%;padding:clamp(15px,2.2cqh,23px) 21px;border-radius:25px;box-shadow:0 2px 4px #0d665807,0 11px 28px -9px #115a5b24;position:relative;display:flex;flex-direction:column;gap:10px}
+#home-pair .pair-card>.section-heading{margin:0}
+#home-pair .pair-card>.section-heading h2{font-size:17px;font-weight:600}
+#home-pair .pair-card>.section-heading .icon{color:var(--drop-main)}
+#home-pair .qr-frame{width:clamp(164px,58cqh,236px);height:auto;aspect-ratio:1;border:1px solid #dfe7ee;max-width:min(75cqw,100%);padding:7px;border-radius:17px;background:white;margin-inline:auto;margin-bottom:7px}
+#home-pair .qr-frame img{display:block;object-fit:contain;width:100%;height:auto}
+#home-pair .pair-help{color:var(--cn-sub);font-size:13px;text-align:center;margin:0 0 8px}
+#home-pair .field-label{font-size:13px;margin-bottom:4px}
+#home-pair .address-row{margin:0}
+#home-pair .reset-link{font-size:13px;min-height:28px;margin:0;align-self:flex-end}
+#home-pair .select-trigger{min-height:34px}
+#home-pair:has(.qr-frame) .pair-card .field-label{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+#home-pair .pair-card:has(.qr-frame) .reset-link{position:absolute;right:44px;top:13px;min-height:22px;font-size:12px}
+.cn-suite .address-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px}.address-caption{font-size:13px;color:var(--cn-sub);align-self:center}.only-address{color:var(--cn-body);overflow-wrap:anywhere;text-align:center;font:550 14px var(--cn-nums)}
+#home-pair .address-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px}
+#home-transfers:empty,#home-transfers:has(.transfers[hidden]){display:none}
+#home-transfers .transfers{max-height:130px;overflow:auto}
+.role-admin .workspace:not(.on-home) .content-grid {flex:1}
+.role-admin .file-section,.role-admin .folders-section,.role-admin .settings-card,.role-admin .drop-zone,.role-admin .pair-card,.role-admin .devices-card{border-radius:18px}
+.role-admin .workspace:not(.on-home) .page-heading{margin-top:0}
+.role-phone .topbar {background:var(--cn-paper)}
+.role-phone .mobile-brand img{border-radius:0}
+.role-phone .file-section,.role-phone .settings-card{border-radius:19px}
+.role-phone .button.primary,.role-phone .path-input{border-radius:13px}
+.role-phone .workspace .mobile-page-title{font-size:23px;font-weight:610}
+.role-phone .workspace .button.primary{background:#086c60;color:#fff}
+.role-phone .workspace .file-row{min-height:68px}
+.role-phone .connection-status{max-width:35vw}
+@media(max-height:715px){
+ #transfer-home .cn-focus{padding-block:10px}
+ .role-admin .workspace .cn-hub{min-height:454px}
+ #home-pair .pair-card{padding:10px 16px;gap:6px}
+ #home-pair .pair-card:has(.qr-frame) .reset-link{top:10px}
+ #home-pair .qr-frame{width:clamp(144px,54cqh,214px)}
+ #home-pair .pair-help{font-size:12px;line-height:1.3;margin-bottom:3px}
+ #transfer-home .cn-links{padding-bottom:17px}
+ #transfer-home .cn-link{gap:7px;padding-block:15px}
+ #transfer-home .cn-reading{font-size:27px}
+}
+@media(max-width:901px){#transfer-home .drop-actions{gap:10px}#transfer-home .drop-actions button{min-width:125px;font-size:14px;padding-inline:13px}.role-admin .topbar .top-actions{gap:4px}.role-admin .topbar{padding-inline:16px}}
+@media(max-width:690px){
+ .role-admin .workspace .cn-hub{height:auto;min-height:auto;flex:none}.role-admin .workspace .cn-focus{display:flex;flex-direction:column}.role-admin #home-pair{container-type:inline-size;order:0}
+ #transfer-home .cn-summary{gap:9px}.role-admin .topbar{height:auto;flex-wrap:wrap;row-gap:4px}
+ .role-admin .connection-status{display:none}.role-admin .top-actions{flex-wrap:wrap}.role-admin .topbar .cn-plain{font-size:13px;padding-inline:5px}
+ #home-pair .qr-frame{width:211px}
+}
+ .role-admin .button.primary{background:#096f61;color:#fff;border-color:#085f54}
+.role-admin .button.primary:hover:not(:disabled){background:#06584c}
+.role-admin .text-button{color:var(--drop-main)}
+.role-admin .drop-zone{border-color:color-mix(in srgb,var(--drop-main) 56%,var(--border));border-radius:16px}
+.role-admin .drop-icon{color:var(--drop-main);background:color-mix(in srgb,var(--drop-main) 12%,var(--cn-paper))}
+.role-admin .button{border-radius:12px}
+.role-admin .file-section,.role-admin .file-row,.role-phone .empty-state{border-color:var(--cn-rule)}
+.role-admin .topbar .top-actions .cn-plain{font-weight:490}
+.role-admin .workspace-footer{display:none}
+.role-admin.cn-suite .settings-page{max-width:none;width:100%}
+.cn-suite .settings-section .cn-switch{justify-self:end;border-radius:13px;gap:3px;margin:0}
+.cn-suite .settings-section .cn-switch svg{width:16px;height:16px}
+.cn-suite .settings-section .field-help:empty{display:none}
+.role-admin .settings-layout .primary-column{width:100%;max-width:1160px;margin-inline:auto}
+@media(max-width:980px){.role-admin .settings-section:not(.settings-about){grid-template-columns:minmax(110px,1fr) minmax(306px,1fr)}}
+@media(max-width:500px){.role-phone .settings-section .cn-switch{width:100%;justify-content:space-between;gap:4px;justify-self:start}.role-phone .cn-switch button{flex:1;padding:7px 5px;font-size:14px;gap:5px}.role-phone .cn-switch svg{display:none}}
+
+.role-admin .content-grid.devices-layout {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+.role-admin .devices-layout .connection-panel {
+  display: grid;
+  grid-template-columns: clamp(252px, 26vw, 314px) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  gap: 16px 24px;
+  width: min(100%, 1040px);
+  margin: 0 auto;
+}
+.role-admin .devices-layout .pair-card {
+  grid-row: 1 / 3;
+}
+.role-admin .devices-layout .devices-card {
+  background: var(--cn-paper);
+  border: 1px solid var(--cn-rule);
+  padding: 20px;
+  min-width: 0;
+}
+.role-admin .devices-layout .connection-help {
+  grid-column: 2;
+  justify-self: start;
+  margin: 0;
+}
+.role-admin .primary-column:has(#drop-zone[hidden]) .file-section {
+  margin-top: 0;
+}
+@media(max-height: 690px) {
+  .role-admin .settings-layout {
+    padding-block: 12px;
+  }
+  .role-admin .settings-page .settings-section {
+    padding-block: 10px;
+  }
+  .role-admin .settings-page .settings-section + .settings-section {
+    margin-top: 10px;
+  }
+  .role-admin .settings-section h2 {
+    margin-bottom: 0;
+  }
+  .role-admin .settings-section:not(.settings-about) {
+    row-gap: 6px;
+  }
+}
+@media(max-width: 690px) {
+  .role-admin .devices-layout .connection-panel {
+    display: block;
+  }
+  .role-admin .devices-layout .devices-card {
+    margin-block: 16px;
+  }
+}

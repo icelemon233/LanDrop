@@ -5,7 +5,33 @@ import { icon } from '../icons.js';
 
 export function renderSettings(target: HTMLElement, state: Snapshot, preferences: Preferences): void {
   if (!target.dataset.ready) {
-    html(target, `<section class="settings-section" aria-labelledby="appearance-heading"><h2 id="appearance-heading">外观</h2><label class="field-label" for="theme-select">主题</label><div class="field-select-wrap"><span class="field-icon" id="theme-icon">${icon(preferences.theme)}</span><select id="theme-select" name="theme" class="with-icon"><option value="auto">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></div></section><section class="settings-section" id="window-settings" hidden aria-labelledby="window-heading"><h2 id="window-heading">窗口与退出</h2><label class="field-label" for="close-behavior">关闭窗口时</label><div class="field-select-wrap"><select id="close-behavior" class="path-input"><option value="tray">进入托盘</option><option value="exit">退出应用</option></select></div><p class="field-help" id="close-help">最小化保留在任务栏。进入托盘后，连接和传输继续。</p><p id="window-feedback" class="field-help" role="status"></p></section>${state.role === 'admin' ? `<section class="settings-section" aria-labelledby="computer-heading"><h2 id="computer-heading">电脑</h2><button class="text-button" id="reveal-computer" data-action="privacy" hidden>${icon('eye')}显示连接信息后编辑</button><form id="name-form"><label class="field-label" for="computer-display-name">电脑名称</label><div class="setting-input-row"><input id="computer-display-name" class="path-input" value="${e(state.computer)}" maxlength="64" required aria-describedby="name-feedback" /><button class="button secondary" type="submit">保存名称</button></div><p id="name-feedback" class="field-help" role="status"></p></form></section>` : ''}<section class="settings-section settings-about"><h2>关于</h2><p class="about-product"><img src="/assets/cinna-icon.png" width="32" height="32" alt=""/>LanDrop <span class="settings-version">v${e(state.version)}</span></p><p class="field-help">开发者 Cinna</p><button class="button secondary" data-action="help">使用帮助</button></section>`);
+    const themeOptions=([['auto','跟随系统'],['light','浅色'],['dark','深色']] as const).map(([choice,title])=>
+      `<button type="button" data-action="theme" data-choice="${choice}" aria-pressed="false">${icon(choice)}${title}</button>`).join('');
+    html(target, `<section class="settings-section" aria-labelledby="appearance-heading">
+      <h2 id="appearance-heading">外观</h2>
+      <span class="field-label">主题</span>
+      <fieldset class="cn-switch" aria-label="主题">${themeOptions}</fieldset>
+    </section>
+    <section class="settings-section" id="window-settings" hidden aria-labelledby="window-heading">
+      <h2 id="window-heading">窗口与退出</h2>
+      <span class="field-label">关闭窗口时</span>
+      <fieldset class="cn-switch" id="close-behavior" aria-label="关闭窗口时">
+        <button type="button" data-action="set-close" data-choice="tray">进入托盘</button>
+        <button type="button" data-action="set-close" data-choice="exit">关闭时退出</button>
+      </fieldset>
+      <p class="field-help" id="close-help"></p>
+      <p id="window-feedback" class="field-help" role="status"></p>
+    </section>
+    ${state.role==='admin'?`<section class="settings-section" aria-labelledby="computer-heading"><h2 id="computer-heading">电脑</h2><button class="text-button" id="reveal-computer" data-action="privacy" hidden>${icon('eye')}显示连接信息后编辑</button><form id="name-form"><label class="field-label" for="computer-display-name">电脑名称</label><div class="setting-input-row"><input id="computer-display-name" class="path-input" value="${e(state.computer)}" maxlength="64" required aria-describedby="name-feedback" /><button class="button secondary" type="submit">保存名称</button></div><p id="name-feedback" class="field-help" role="status"></p></form></section>`:''}
+    <section class="settings-section settings-about"><h2>关于</h2>
+      <p class="about-product">
+        <img class="brand-day" src="/assets/favicon-32.png" width="32" height="32" alt=""/>
+        <img class="brand-night" src="/assets/favicon-dark-32.png" width="32" height="32" alt=""/>
+        LanDrop <span class="settings-version">v${e(state.version)}</span>
+      </p>
+      <p class="field-help">开发者 Cinna</p>
+      <button class="button secondary" data-action="help">使用帮助</button>
+    </section>`);
     target.dataset.ready = 'true';
   }
   const nameForm=target.querySelector<HTMLElement>('#name-form');
@@ -14,14 +40,12 @@ export function renderSettings(target: HTMLElement, state: Snapshot, preferences
     nameForm.hidden=preferences.private;
     reveal.hidden=!preferences.private;
   }
-  const theme = target.querySelector<HTMLSelectElement>('#theme-select');
-  if (theme) theme.value = preferences.theme;
-  const themeIcon = target.querySelector<HTMLElement>('#theme-icon');
-  if (themeIcon) html(themeIcon, icon(preferences.theme));
+  for (const button of target.querySelectorAll<HTMLButtonElement>('[data-action="theme"],[data-action="set-close"]')) {
+    const current=button.dataset.action==='theme'?preferences.theme:state.desktop?.closeBehavior;
+    button.setAttribute('aria-pressed', String(current===button.dataset.choice));
+  }
   const windowSettings = target.querySelector<HTMLElement>('#window-settings');
-  if (windowSettings) windowSettings.hidden = !state.desktop;
-  const close = target.querySelector<HTMLSelectElement>('#close-behavior');
-  if (close && state.desktop && document.activeElement !== close) close.value = state.desktop.closeBehavior;
+  if (windowSettings) windowSettings.hidden = !state.desktop || state.role!=='admin';
   const help = target.querySelector<HTMLElement>('#close-help');
   if (help && state.desktop) {
     help.textContent = state.desktop.closeBehavior === 'exit'

@@ -66,6 +66,16 @@ $qaChecks.Add('fresh current-user install, Chinese/space path, selected shortcut
 Write-Output ('PASS '+$qaProduct.Name+': fresh install')
 
 # Exercise the production silent-upgrade adapter against isolated registration.
+$qaFormerName = switch($qaProduct.Kind){
+  'fan' {'native\FanController.Worker.exe'}
+  'network' {'resources\native\NetworkToolbox.Native.exe'}
+  'disk' {'resources\native\DiskManager.Native.exe'}
+}
+if($qaFormerName){
+  $qaForeignHelper=Join-Path $qaApplication $qaFormerName
+  Assert-Qa (-not (Test-Path -LiteralPath $qaForeignHelper)) 'The retired helper must not ship alongside its replacement.'
+  [IO.File]::WriteAllText($qaForeignHelper,'not an application-owned binary')
+}
 # A repaired Start menu entry must survive the next unattended upgrade.
 . (Join-Path $qaProject 'scripts\cinna-windows.ps1')
 $qaShortcutRecord=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($qaKey)
@@ -73,6 +83,10 @@ try{
   $qaSnapshot=@{scope='current-user';directory=$qaApplication;shortcuts=@{desktop=$qaShortcutRecord.GetValue('CinnaDesktopShortcut',$null);startMenu=$qaShortcutRecord.GetValue('CinnaStartMenuShortcut',$null)}}
 }finally{$qaShortcutRecord.Dispose()}
 Invoke-CinnaInstaller $qaSetup $qaSnapshot (Join-Path $qaRoot 'automatic-shortcut-preservation.log')
+if($qaFormerName){
+  Assert-Qa ([IO.File]::ReadAllText($qaForeignHelper) -eq 'not an application-owned binary') 'A foreign file in the former helper location was changed.'
+  $qaChecks.Add('unrelated file in an old helper location was preserved')
+}
 Assert-Qa (-not (Test-Path -LiteralPath $qaDesktop)) 'Automatic upgrade enabled an unchecked desktop shortcut.'
 Assert-Qa (Test-Path -LiteralPath $qaStart) 'Automatic upgrade lost the existing Start menu shortcut.'
 Assert-QaPreserved

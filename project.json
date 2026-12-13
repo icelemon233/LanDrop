@@ -9,12 +9,13 @@
     "android-browser"
   ],
   "brand": {
-    "version": "2026-10-17.LanDrop.1",
-    "source": "resources/brand/landrop-source.png",
+    "version": "CinnaAssets.1.2.0",
+    "source": "resources/icon-master.png",
+    "portrait": "resources/brand/landrop-source.png",
     "identityReference": "resources/cinna-portrait.png",
     "styleReference": "resources/brand/series-reference.png",
     "style": "Cinna application icon series",
-    "generator": "OpenAI imagegen",
+    "generator": "CinnaAssets",
     "windowsIcon": "resources/app.ico",
     "interfaceIcon": "src/assets/cinna-icon.png",
     "readmeIcon": "docs/assets/icon.png"
