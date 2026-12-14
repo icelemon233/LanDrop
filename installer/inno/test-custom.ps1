@@ -10,7 +10,7 @@ $uiSetup=Join-Path $uiRoot 'custom-ui-qa.exe'
 & (Join-Path $PSScriptRoot 'ui\test.ps1') | Write-Host
 $uiRecord=Get-Content -LiteralPath (Join-Path $uiRoot 'records\installer.build.json') -Raw | ConvertFrom-Json
 if($uiRecord.qaRoot -ne $uiRoot){throw 'Custom UI QA requires isolated registration and paths.'}
-$uiApp=Join-Path $uiRoot '程序 安装'
+$uiApp=Join-Path $uiRoot '程序 安装 🧊'
 $uiData=Join-Path $uiRoot 'data'
 New-Item -ItemType Directory -Force -Path $uiApp,$uiData | Out-Null
 $uiUserFile=Join-Path $uiApp '用户资料.txt';$uiDataFile=Join-Path $uiData '设置.txt'
@@ -58,8 +58,31 @@ try {
   if((Get-FileHash -LiteralPath $engine).Hash -ne $registration.GetValue('CinnaUninstallSHA256') -or (Get-FileHash -LiteralPath $uiUninstall).Hash -ne $uiRecord.machineUninstallEntry.sha256){throw 'Uninstall program identity mismatch.'}
 } finally { $registration.Dispose() }
 $uninstallShortcut=Join-Path $uiRoot ('shortcuts\start\'+$uiProduct.Name+'\卸载 '+$uiProduct.Name+'.lnk')
-$shell=New-Object -ComObject WScript.Shell
-if($shell.CreateShortcut($uninstallShortcut).TargetPath -ne $uiUninstall){throw 'Uninstall shortcut does not use the named entry.'}
+# WScript.Shell.TargetPath is code-page dependent on non-Chinese Windows.
+# Read the installed .lnk using the Unicode Shell link interface instead.
+if(-not (Test-Path -LiteralPath $uninstallShortcut -PathType Leaf)){
+  throw "Missing uninstall shortcut: $uninstallShortcut"
+}
+$uiShortcutShell=$null
+$uiShortcutFolder=$null
+$uiShortcutItem=$null
+$uiShortcutLink=$null
+try {
+  $uiShortcutShell=New-Object -ComObject Shell.Application
+  $uiShortcutFolder=$uiShortcutShell.NameSpace((Split-Path -Parent $uninstallShortcut))
+  if($null -eq $uiShortcutFolder){throw "Cannot open shortcut folder: $uninstallShortcut"}
+  $uiShortcutItem=$uiShortcutFolder.ParseName([IO.Path]::GetFileName($uninstallShortcut))
+  if($null -eq $uiShortcutItem -or -not $uiShortcutItem.IsLink){throw "Invalid shortcut: $uninstallShortcut"}
+  $uiShortcutLink=$uiShortcutItem.GetLink
+  $uiShortcutTarget=[string]$uiShortcutLink.Path
+  if(-not [string]::Equals($uiShortcutTarget,$uiUninstall,[StringComparison]::OrdinalIgnoreCase)){
+    throw "Uninstall shortcut target mismatch. Expected '$uiUninstall', got '$uiShortcutTarget'."
+  }
+} finally {
+  foreach($obj in @($uiShortcutLink,$uiShortcutItem,$uiShortcutFolder,$uiShortcutShell)){
+    if($null -ne $obj){[void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($obj)}
+  }
+}
 $badArgs=Start-Process -FilePath $uiUninstall -ArgumentList '/UNEXPECTED' -WindowStyle Hidden -Wait -PassThru
 if($badArgs.ExitCode -eq 0 -or -not (Test-Path -LiteralPath $engine)){throw 'Uninstall entry accepted an invalid argument.'}
 $uiUninstaller=Start-Process -FilePath $uiUninstall -ArgumentList '/SILENT' -WindowStyle Hidden -PassThru
