@@ -114,6 +114,8 @@ $qaChecks.Add('in-place upgrade and shortcut preferences')
 Write-Output ('PASS '+$qaProduct.Name+': upgrade and shortcut preferences')
 
 $qaUninstaller = Join-Path $qaApplication 'unins000.exe'
+Assert-Qa (-not (Test-Path -LiteralPath (Join-Path $qaApplication ($qaProduct.Name+' - 卸载程序.exe')))) 'Current-user install must keep the normal non-elevated Inno entry.'
+Assert-Qa ((Get-Item -LiteralPath $qaSetup).VersionInfo.FileDescription.TrimEnd() -ceq ($qaProduct.Name+' - 安装程序')) 'Installer description is incorrect.'
 Invoke-QaInstaller $qaUninstaller @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',('/LOG="'+(Join-Path $qaRoot 'uninstall.log')+'"')) | Out-Null
 Assert-Qa (-not (Read-QaRegistration)) 'Uninstall registry record remains.'
 Assert-Qa (-not (Test-Path -LiteralPath (Join-Path $qaApplication $qaProduct.Executable))) 'Uninstall left the application executable.'

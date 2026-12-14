@@ -128,6 +128,11 @@ function Read-CinnaMaintenance($Installation,[string]$DataDirectory,[string]$Act
       }
     }
   }
+  # A fast, clean shutdown may remove the matching status file between
+  # polls. A missing reply alone is never sufficient while an owned process lives.
+  if(@(Get-CinnaProcesses $Installation).Count -eq 0){
+    return @{windowState='closed';busy=$false;unsaved=$false;healthy=$true;pid=0}
+  }
   throw 'The running version did not provide a fresh, matching maintenance status. No process was terminated.'
 }
 function Wait-CinnaIdleAndExit($Installation,[string]$DataDirectory) {
@@ -149,6 +154,7 @@ function Wait-CinnaIdleAndExit($Installation,[string]$DataDirectory) {
     Start-Sleep -Seconds 1
     if(($attempt % 10) -eq 9){
       $status=Read-CinnaMaintenance $Installation $DataDirectory
+      if($status.windowState -eq 'closed'){return $initial}
       if($status.unsaved){throw 'Unapplied work blocked shutdown; the application was preserved.'}
       if(-not $status.busy -and $status.healthy){throw 'The application declined normal exit; no repeated exit or forced termination was attempted.'}
     }
@@ -187,9 +193,39 @@ function Invoke-CinnaInstaller([string]$Installer,$Installation,[string]$LogFile
       $arguments+=('/TASKS="'+$desktopTask+','+$startTask+'"')
     }
   }
-  $process=Start-Process -FilePath $Installer -ArgumentList $arguments -WindowStyle Hidden -PassThru
-  while(-not $process.WaitForExit(1000)){ }
-  if($process.ExitCode -ne 0){throw ('Installer exited with code '+$process.ExitCode+'; see '+$LogFile)}
+  $entry=$Installer
+  $staging=$null
+  $guard=$null
+  try {
+    if($scope -eq '/ALLUSERS'){
+      # Inno requests elevation before its own script runs for a command-line
+      # all-users upgrade. Use the same verified filename as interactive setup.
+      $product=[string]$Installation.product
+      if($product -notmatch '^[A-Za-z0-9]+$' -or (Get-Item -LiteralPath $Installer).VersionInfo.ProductName.TrimEnd() -cne $product){
+        throw 'Installer identity does not match the selected application.'
+      }
+      $staging=[IO.Directory]::CreateTempSubdirectory('Cinna-')
+      Assert-CinnaPlainPath $staging.FullName
+      $named=Join-Path $staging.FullName ($product+' - 安装程序.exe')
+      [IO.File]::Copy($Installer,$named,$false)
+      $entry=$named
+      $guard=[IO.File]::Open($entry,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+      if((Get-FileHash -InputStream $guard -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $Installer -Algorithm SHA256).Hash){
+        throw 'Staged installer differs from the verified package.'
+      }
+    }
+    $process=Start-Process -FilePath $entry -ArgumentList $arguments -WindowStyle Hidden -PassThru
+    while(-not $process.WaitForExit(1000)){ }
+    if($process.ExitCode -ne 0){throw ('Installer exited with code '+$process.ExitCode+'; see '+$LogFile)}
+  } finally {
+    if($guard){$guard.Dispose()}
+    if($staging){
+      if($entry -ne $Installer -and (Test-CinnaWithin $staging.FullName $entry)){
+        Remove-Item -LiteralPath $entry -Force -ErrorAction SilentlyContinue
+      }
+      try { [IO.Directory]::Delete($staging.FullName,$false) } catch [IO.IOException] { Write-Warning 'The temporary installer directory is still in use.' }
+    }
+  }
 }
 function Get-CinnaRestoreWindowStyle([string]$State) {
   # SW_HIDE consumes the first ShowWindow call, even if that call happens

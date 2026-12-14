@@ -2,7 +2,7 @@ LIBRARY InstallerUi
 EXPORTS
  UI_Create=UI_Create@36
  UI_StartProbe=UI_StartProbe@4
- UI_StartBackend=UI_StartBackend@8
+ UI_StartBackend=UI_StartBackend@12
  UI_BackendRunning=UI_BackendRunning@0
  UI_BackendExitCode=UI_BackendExitCode@0
  UI_BackendPhase=UI_BackendPhase@0

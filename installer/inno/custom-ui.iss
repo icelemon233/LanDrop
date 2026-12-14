@@ -70,7 +70,7 @@ begin
 end;
 
 procedure UiAction(Action: Integer);
-var Error, Arguments, Tasks, Directory: String; ExitCode: Integer;
+var Error, Arguments, Tasks, Directory, Entry: String; ExitCode: Integer;
 begin
   if not UiActive then exit;
   case Action of
@@ -88,11 +88,14 @@ begin
       if UiAllUsers then Arguments := '/ALLUSERS ' + Arguments else Arguments := '/CURRENTUSER ' + Arguments;
 #ifdef QaRoot
       if ExpandConstant('{param:CINNAQACANCEL|}') <> '' then Arguments := Arguments + ' /CINNAQACANCEL=' + ExpandConstant('{param:CINNAQACANCEL|}');
+      if HasParameter('CINNAQAENTRY') then Arguments := Arguments + ' /CINNAQAENTRY';
       Arguments := Arguments + ' /LOG="{#QaRoot}\backend.log"';
 #endif
+      try Entry := InstallationEntry; except Log(GetExceptionMessage); Entry := ''; end;
+      if Entry = '' then begin UiError('未能校验安装程序，请重新打开安装包。'); exit; end;
       ReleaseMaintenanceLock; UiPhase := 5;
       Log('Background Inno transaction: ' + Arguments);
-      if UI_StartBackend(ExpandConstant('{srcexe}'), Arguments) = 0 then begin
+      if UI_StartBackend(ExpandConstant('{srcexe}'), Entry, Arguments) = 0 then begin
         if not AcquireMaintenanceLock then UiError('另一个安装或卸载程序正在运行，请关闭后重新打开安装包。')
         else UiError('无法启动安装事务，程序文件未修改。请重试。');
       end;

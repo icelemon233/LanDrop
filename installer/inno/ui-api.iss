@@ -38,7 +38,7 @@ procedure UI_Destroy;
   external 'UI_Destroy@files:InstallerUi.dll stdcall setuponly delayload';
 procedure UI_StartProbe(Path: String);
   external 'UI_StartProbe@files:InstallerUi.dll stdcall setuponly delayload';
-function UI_StartBackend(Executable, Arguments: String): Integer;
+function UI_StartBackend(Executable, Entry, Arguments: String): Integer;
   external 'UI_StartBackend@files:InstallerUi.dll stdcall setuponly delayload';
 function UI_BackendRunning: Integer;
   external 'UI_BackendRunning@files:InstallerUi.dll stdcall setuponly delayload';

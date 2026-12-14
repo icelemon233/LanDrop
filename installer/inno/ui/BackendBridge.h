@@ -1,6 +1,7 @@
 // Local, bounded status transport. Only Inno's backend writes program files;
 // this process keeps its UI message loop independent of extraction and disk I/O.
 #include <sddl.h>
+#include "SetupEntry.h"
 static constexpr LONG BackendMagic=0x43494E4E;
 struct BackendStatus {
   LONG magic,version,parentPid;
@@ -8,6 +9,7 @@ struct BackendStatus {
   wchar_t detail[2048];
 };
 struct BackendBridge {
+  SetupEntry entry;
   HANDLE mapping,process,parent,alive; BackendStatus *status;
   DWORD exitCode; bool ready,active,completed,prompting; int lastPhase,lastProgress;
   wchar_t lastDetail[2048];
@@ -15,6 +17,7 @@ struct BackendBridge {
 static BackendBridge backend;
 static bool validBackendName(const wchar_t *name){return wcsncmp(name,L"Local\\Cinna.Installer.Backend.",30)==0&&wcslen(name)<160;}
 static void closeBackendTransport(){
+  finishSetupEntry(backend.entry);
   if(backend.status)UnmapViewOfFile(backend.status);if(backend.mapping)CloseHandle(backend.mapping);
   if(backend.process)CloseHandle(backend.process);if(backend.parent)CloseHandle(backend.parent);
   if(backend.alive)CloseHandle(backend.alive);
@@ -82,7 +85,18 @@ API void __stdcall UI_BackendCancel(){
   if(!backend.active||!backend.status)return;
   InterlockedExchange(&backend.status->cancel,1);UI_SetPhase(ROLLINGBACK,L"正在取消，等待安装事务撤销程序变更");
 }
-API int __stdcall UI_StartBackend(const wchar_t *executable,const wchar_t *arguments){
+static DWORD WINAPI startSetup(void *) {
+  SetupEntry &entry = backend.entry;
+  if (lstrcmpiW(entry.path, entry.source) && !stageSetup(entry, &backend.status->cancel))
+    return ERROR_INVALID_DATA;
+  if (backendCancelled()) return ERROR_CANCELLED;
+  STARTUPINFOW startup={sizeof(startup)};startup.dwFlags=STARTF_USESHOWWINDOW;startup.wShowWindow=SW_HIDE;PROCESS_INFORMATION process={};
+  if(!CreateProcessW(entry.path,entry.command,0,0,FALSE,BELOW_NORMAL_PRIORITY_CLASS,0,0,&startup,&process))return GetLastError();
+  CloseHandle(process.hThread);
+  backend.process=process.hProcess;
+  return ERROR_SUCCESS;
+}
+API int __stdcall UI_StartBackend(const wchar_t *executable,const wchar_t *entry,const wchar_t *arguments){
   if(backend.active)return 0;closeBackendTransport();backend=BackendBridge{};
   HANDLE token=0;BYTE tokenBuffer[512];DWORD needed=0;LPWSTR sid=0;
   if(!OpenProcessToken(GetCurrentProcess(),TOKEN_QUERY,&token))return 0;
@@ -101,14 +115,32 @@ API int __stdcall UI_StartBackend(const wchar_t *executable,const wchar_t *argum
   backend.status=(BackendStatus*)MapViewOfFile(backend.mapping,FILE_MAP_READ|FILE_MAP_WRITE,0,0,sizeof(BackendStatus));
   if(!backend.status){closeBackendTransport();return 0;}
   ZeroMemory(backend.status,sizeof(BackendStatus));backend.status->magic=BackendMagic;backend.status->version=1;backend.status->parentPid=GetCurrentProcessId();
-  wchar_t command[4096];swprintf(command,4096,L"\"%ls\" %ls /SILENT /SUPPRESSMSGBOXES /CINNAENGINE=\"%ls\"",executable,arguments,name);
-  STARTUPINFOW startup={sizeof(startup)};startup.dwFlags=STARTF_USESHOWWINDOW;startup.wShowWindow=SW_HIDE;PROCESS_INFORMATION process={};
-  if(!CreateProcessW(executable,command,0,0,FALSE,BELOW_NORMAL_PRIORITY_CLASS,0,0,&startup,&process)){closeBackendTransport();return 0;}
-  CloseHandle(process.hThread);backend.process=process.hProcess;backend.active=true;backend.lastPhase=-1;backend.lastProgress=-1;
+  auto &setup=backend.entry;
+  if(wcslen(executable)>=ARRAYSIZE(setup.source)||wcslen(entry)>=ARRAYSIZE(setup.path)||
+     wcslen(entry)+wcslen(arguments)+wcslen(name)+64>=ARRAYSIZE(setup.command)){closeBackendTransport();return 0;}
+  lstrcpynW(setup.source,executable,ARRAYSIZE(setup.source));
+  lstrcpynW(setup.path,entry,ARRAYSIZE(setup.path));
+  swprintf(setup.command,ARRAYSIZE(setup.command),L"\"%ls\" %ls /SILENT /SUPPRESSMSGBOXES /CINNAENGINE=\"%ls\"",entry,arguments,name);
+  if(lstrcmpiW(executable,entry)){
+    setup.preparing=CreateThread(nullptr,0,startSetup,nullptr,0,nullptr);
+    if(!setup.preparing){closeBackendTransport();return 0;}
+  }else if(startSetup(nullptr)!=ERROR_SUCCESS){closeBackendTransport();return 0;}
+  backend.active=true;backend.lastPhase=-1;backend.lastProgress=-1;
   UI_SetPhase(HANDOFF,L"正在启动安装事务；需要时请确认 Windows 权限提示");SetTimer(u.host,7,16,0);return 1;
 }
 static void pollBackend(){
   if(!backend.active)return;BackendStatus snapshot;
+  if(backend.entry.preparing){
+    if(WaitForSingleObject(backend.entry.preparing,0)!=WAIT_OBJECT_0)return;
+    GetExitCodeThread(backend.entry.preparing,&backend.exitCode);
+    CloseHandle(backend.entry.preparing);backend.entry.preparing=nullptr;
+    if(!backend.process){
+      finishSetupEntry(backend.entry);
+      backend.active=false;KillTimer(u.host,7);
+      UI_SetPhase(ERRORSTATE,backend.status->cancel?L"安装已取消，程序文件未修改。":L"未能校验或启动安装程序，请重新打开安装包。");
+      u.callback(8);return;
+    }
+  }
   if(readBackendStatus(snapshot)&&snapshot.ready){
     backend.ready=true;
     if(snapshot.prompt&&snapshot.response==0&&!backend.prompting){backend.prompting=true;u.callback(9);backend.prompting=false;return;}
@@ -122,6 +154,7 @@ static void pollBackend(){
   }
   if(WaitForSingleObject(backend.process,0)!=WAIT_OBJECT_0)return;
   GetExitCodeProcess(backend.process,&backend.exitCode);backend.active=false;backend.completed=true;KillTimer(u.host,7);
+  finishSetupEntry(backend.entry);
   if(backend.exitCode==0){wchar_t message[160];swprintf(message,160,L"%ls 已安装。",u.name);UI_SetPhase(COMPLETE,message);}
   else if(backend.ready&&backend.status->phase==ERRORSTATE&&backend.status->detail[0])UI_SetPhase(ERRORSTATE,backend.status->detail);
   else if(backend.status&&backend.status->cancel)UI_SetPhase(ERRORSTATE,L"安装已取消，用户资料已保留。");

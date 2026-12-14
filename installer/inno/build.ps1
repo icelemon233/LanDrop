@@ -194,6 +194,8 @@ if($QaRoot){
   }
   if($innoProduct.Kind -eq 'fan'){$innoValues.LaunchArguments='--ui-qa'}
 }
+& (Join-Path $PSScriptRoot 'build-uninstall.ps1') -OutputDirectory $innoWork -ProductName $innoProduct.Name -SetupId $innoValues.SetupId -Version $Version -IconFile $innoValues.IconFile -Qa:([bool]$QaRoot)
+$innoUninstallEntry = Get-Item -LiteralPath (Join-Path $innoWork ($innoProduct.Name + ' - 卸载程序.exe'))
 $innoConfig = Join-Path $innoWork 'config.iss'
 $innoValues.LaunchCode = $innoValues.LaunchArguments.Replace("'", "''")
 $innoValues.LaunchArguments = $innoValues.LaunchArguments.Replace('"','""')
@@ -213,6 +215,8 @@ $innoProcessChecks = foreach($relative in $innoBackgroundExecutables){
 [IO.File]::WriteAllLines((Join-Path $innoWork 'process-paths.iss'),@($innoProcessChecks),[Text.UTF8Encoding]::new($true))
 & $CompilerPath /Qp ('/DBuildConfig='+$innoConfig) ('/I'+$innoWork) (Join-Path $PSScriptRoot 'setup.iss')
 if($LASTEXITCODE -ne 0){throw 'Inno Setup compilation failed.'}
+$innoDescription = (Get-Item -LiteralPath $innoOutput).VersionInfo.FileDescription.TrimEnd()
+if ($innoDescription -cne ($innoProduct.Name + ' - 安装程序')) { throw 'Unexpected installer application name.' }
 $innoDigest = (Get-FileHash -LiteralPath $innoOutput -Algorithm SHA256).Hash.ToLowerInvariant()
 [IO.File]::WriteAllText((Join-Path $innoRecords 'installer.sha256'),$innoDigest+'  '+[IO.Path]::GetFileName($innoOutput)+[Environment]::NewLine,[Text.Encoding]::ASCII)
 $innoRecord = [ordered]@{
@@ -221,6 +225,8 @@ $innoRecord = [ordered]@{
   backgroundExecutables=@($innoBackgroundExecutables)
   requiresWebView2=$innoRequiresWebView2
   setupId=$innoValues.SetupId;qaRoot=$QaRoot;sha256=$innoDigest;outputFile=$innoOutput
+  setupDescription=$innoDescription
+  machineUninstallEntry=[ordered]@{name=$innoUninstallEntry.Name;sha256=(Get-FileHash -LiteralPath $innoUninstallEntry.FullName -Algorithm SHA256).Hash.ToLowerInvariant()}
   sharedScriptSha256=(Get-FileHash -LiteralPath (Join-Path $PSScriptRoot 'setup.iss') -Algorithm SHA256).Hash.ToLowerInvariant()
   interface='Cinna native scene installer';uiCompiler='Zig 0.15.2'
   uiDllSha256=(Get-FileHash -LiteralPath (Join-Path $innoWork 'InstallerUi.dll') -Algorithm SHA256).Hash.ToLowerInvariant()
